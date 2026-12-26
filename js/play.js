@@ -38,7 +38,7 @@
 
   /** Ce urmează: mutarea calculatorului, o tură fără mutări sau așteptarea omului. */
   async function go() {
-    refresh(); if (!m || busy || !board) return; const id = run, dead = () => id !== run, s = m.turn;
+    refresh(); if (!m || busy || !board) return; if (m.result) { endCard(); return; } const id = run, dead = () => id !== run, s = m.turn;
     if (m.phase === 'double' && !human(1 - s)) {
       busy = true; refresh(); await wait(900); if (dead()) return; const yes = Engine.takes(m, cur.level); busy = false; emit(yes ? 't' : 'p'); toast(yes ? `${name(1)} primește cubul. Se joacă pe ${m.cube.v}.` : `${name(1)} refuză cubul.`); if (!yes) sfx('end'); refresh(); go(); return;
     }

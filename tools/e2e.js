@@ -1,6 +1,6 @@
 /**
  * Verificări în browser. Rulare: python3 -m http.server 8300 (din rădăcina proiectului), apoi node tools/e2e.js [grup…]
- * Grupuri: meci, atingeri, reluare, lectii, asezare, date, offline. Cere Playwright.
+ * Grupuri: meci, atingeri, cub, final, reluare, lectii, asezare, date, offline. Cere Playwright.
  */
 'use strict';
 const { chromium } = require('playwright'), URL0 = process.env.TABLE_URL || 'http://localhost:8300/', only = process.argv.slice(2);
@@ -30,6 +30,18 @@ const G = {
     await p.tap('[data-a=undo]'); await p.tap('[data-a=hint]'); ok(await p.locator('.l-arrows > *').count() > 0, 'indiciul nu arată săgeți'); await p.locator('[data-l="7"]').tap(); await p.locator('[data-l="4"]').tap(); await p.locator('[data-l="5"]').tap(); ok(!(await p.isDisabled('.big')), 'Gata inactiv ' + await st(p)); await p.tap('.big'); await p.waitForFunction(() => Play._state().m.turn === 0 && !Play._state().busy, null, { timeout: 20000 }); ok(await p.innerText('.big') === 'Aruncă zarurile', 'nu revine rândul');
     await p.tap('[data-a=resign]'); await p.waitForSelector('dialog[open]'); await p.goBack(); await p.waitForTimeout(400); ok(!(await p.locator('dialog[open]').count()) && p.url().includes('joaca'), 'Înapoi nu închide fereastra'); await p.tap('[data-a=resign]'); await p.tap('dialog button:text-is("Cedez")'); await p.waitForSelector('#end:not([hidden])'); ok(await p.evaluate(() => Store.games[0].winner === 1), 'cedarea'); await done(p);
     const k = await open(b, { width: 1200, height: 800 }); await put(k, ['o31']); await k.evaluate(() => { document.querySelector('.spots [tabindex="0"]').focus(); }); for (const x of ['ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowUp']) await k.keyboard.press(x); ok(await k.evaluate(() => document.activeElement.dataset.l !== undefined && /\d|bar/i.test(document.activeElement.getAttribute('aria-label') || '')), 'tastatura pe tablă'); await k.locator('[data-l="7"]').focus(); await k.keyboard.press('Enter'); await k.locator('[data-l="4"]').focus(); await k.keyboard.press('Enter'); ok(await st(k) === '7.3', 'mutarea din tastatură ' + await st(k)); await done(k);
+  },
+  /** Calculatorul primește sau refuză cubul: refuzul trebuie să ducă la cartonașul de sfârșit. */
+  async cub(b) {
+    for (const yes of [true, false]) { const p = await open(b, { width: 390, height: 844 }); await put(p, ['o31', 'm7.3,5.1', 'r21', 'm12.2,23.1'], { len: 5, cube: true, level: 4 }); await p.evaluate(y => { Engine.takes = () => y; }, yes); await p.tap('[data-a=double]'); if (yes) { await p.waitForFunction(() => Play._state().m.cube.v === 2); ok(await p.innerText('.big') === 'Aruncă zarurile', 'după cub primit'); } else { await p.waitForSelector('#end:not([hidden])'); await p.tap('[data-e=next]'); ok(await p.innerText('.big') === 'Aruncă pentru început', 'partida următoare'); } await done(p); }
+    const q = await open(b, { width: 390, height: 844 }); await q.evaluate(() => { Engine.wantsDouble = () => true; }); await put(q, ['o31', 'm7.3,5.1'], { len: 5, cube: true, level: 4 }); await q.waitForSelector('[data-a=pass]'); await q.tap('[data-a=pass]'); await q.waitForSelector('#end:not([hidden])'); ok(await q.evaluate(() => Play._state().m.score.join() === '0,1'), 'refuzul meu'); await done(q);
+  },
+  /** Finalul fără contact, jucat singur, oprit și pornit la loc. */
+  async final(b) {
+    await Promise.all(['ai', '2'].map(async mode => {
+      const p = await open(b, { width: 390, height: 844 }); const log = await p.evaluate(() => { const d = () => 1 + Math.floor(Math.random() * 6); for (;;) { const m = new Match({ len: 1 }); m.apply('o31'); while (m.phase !== 'over' && (Rules.contact(m.pos) || m.turn || m.phase !== 'roll')) { if (m.phase === 'roll') m.apply('r' + d() + d()); m.apply(Match.moveEvent(Engine.move(m, 4))); } if (m.phase !== 'over' && Rules.pips(m.pos[0]) > 40) return m.log; } });
+      await put(p, log, { len: 1, mode }); await p.tap('[data-a=auto]'); await p.waitForTimeout(900); await p.tap('[data-a=auto]'); await p.waitForFunction(() => !Play._state().busy, null, { timeout: 15000 }); await p.waitForTimeout(900); ok(await p.evaluate(() => { const s = Play._state(); return s.m.phase === 'over' || !s.busy; }), 'nu se oprește'); await p.evaluate(() => { const w = setTimeout; window.setTimeout = (f, t, ...a) => w(f, (t || 0) / 15, ...a); }); if (await p.locator('[data-a=auto]').count()) await p.tap('[data-a=auto]'); await p.waitForSelector('#end:not([hidden])', { timeout: 40000 }); await done(p);
+    }));
   },
   async reluare(b) {
     const p = await open(b, { width: 390, height: 844 }); await put(p, ['o31', 'm7.3,5.1'], { mode: '2' }); await p.tap('.big'); await p.waitForTimeout(60); const d = await p.evaluate(() => Store.current.log.join()); await p.reload(); await p.waitForTimeout(500); ok(await p.evaluate(() => Store.current.log.join()) === d && /r\d\d$/.test(d), 'zarurile se schimbă la reîncărcare ' + d);

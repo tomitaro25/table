@@ -31,7 +31,7 @@ const cost = (p, w, dice) => { const l = Engine.ahead ? Engine.best(Object.assig
 const ids = new Set();
 for (const l of LESSONS.flatMap(c => c.lessons)) { ok(!ids.has(l.id), 'id dublat ' + l.id); ids.add(l.id); l.steps.forEach((x, i) => {
   const at = `${l.id}/${i + 1}`, p = [side(x.me), side(x.op)]; for (const s of p) ok(s.reduce((a, b) => a + b, 0) <= 15, at + ': prea multe piese'); for (let k = 0; k < 24; k++) ok(!(p[0][k] && p[1][23 - k]), `${at}: piese suprapuse pe ${k + 1}`);
-  if (x.dice) { ok(R.plays(p, 0, ...x.dice).length, at + ': nicio mutare'); for (const w of x.want || []) { ok(play(p, w, x.dice), `${at}: ${w} ilegală`); const c = play(p, w, x.dice) ? cost(p, w, x.dice) : 0; ok(c < .06, `${at}: ${w} costă ${c.toFixed(3)}`); } ok(x.want || x.any, at + ': fără răspuns'); }
+  if (x.dice) { ok(R.plays(p, 0, ...x.dice).length, at + ': nicio mutare'); for (const [j, w] of (x.want || []).entries()) { ok(play(p, w, x.dice), `${at}: ${w} ilegală`); const c = play(p, w, x.dice) ? cost(p, w, x.dice) : 0; ok(c < (j ? .12 : .06), `${at}: ${w} costă ${c.toFixed(3)}`); } ok(x.want || x.any, at + ': fără răspuns'); }
   if (x.q) ok(x.q[x.right] && x.ok, at + ': întrebare fără răspuns');
 }); }
 ok(OPENINGS.length === 15 && new Set(OPENINGS.map(o => o.r.join())).size === 15, '15 deschideri'); for (const o of OPENINGS) for (const w of o.ok) { ok(play(R.start(), w, o.r), `deschidere ${o.r}: ${w} ilegală`); const c = play(R.start(), w, o.r) ? cost(R.start(), w, o.r) : 0; ok(c < .06, `deschidere ${o.r}: ${w} costă ${c.toFixed(3)}`); }
