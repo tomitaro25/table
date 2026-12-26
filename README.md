@@ -1,1 +1,71 @@
-# table
+# Table
+
+Joci table contra calculatorului sau în doi, pe același telefon, apoi vezi unde ai greșit și cât au contat zarurile. Merge și fără internet și se poate instala ca aplicație.
+
+**https://tomitaro25.github.io/table/**
+
+## Ce are
+
+- **Joacă**: cinci adversari, de la Nepotul la Campioana, sau doi oameni pe același ecran. O partidă ori meci până la 3, 5 sau 7. Linia face 1 punct, marțul 2. Cubul de dublare e opțional.
+- **Zaruri cinstite**: vin din `crypto.getRandomValues` și se salvează imediat ce cad, deci reîncărcarea paginii nu le schimbă. În Progres vezi media și dublele, ale tale și ale calculatorului.
+- **După meci**: fiecare mutare e verificată; vezi greșelile, mutarea mai bună și cine a avut noroc.
+- **Învață**: 11 lecții jucate pe tablă și cele 15 aruncări de început, cu repetare la intervale.
+- **Progres**: scorul cu fiecare adversar, meciurile salvate, copie de siguranță într-un fișier.
+
+Totul rămâne pe dispozitiv. Nu există cont, server sau urmărire.
+
+## Cum e făcut
+
+HTML, CSS și JavaScript simplu, fără pas de construire.
+
+| Fișier | Rol |
+| --- | --- |
+| `js/rules.js` | regulile: pozițiile și mutările legale |
+| `js/match.js` | meciul, ca șir de evenimente scurte (`o31`, `m7.3,5.1`, `r64`, `d`, `t`…) |
+| `js/engine.js`, `js/net.js` | calculatorul: o rețea neuronală mică și ponderile ei |
+| `js/board.js` | tabla: desen, atingeri, tragere, tastatură |
+| `js/play.js`, `review.js`, `learn.js`, `progress.js`, `app.js` | ecranele |
+| `js/store.js` | ce se salvează (`localStorage`, prefix `table_`), verificat la fiecare citire |
+| `sw.js` | funcționarea fără internet |
+
+`rules.js` și `match.js` nu știu nimic despre ecran. Orice meci se reface din lista lui de evenimente, așa că jocul online ar însemna trimiterea acelorași evenimente între două telefoane.
+
+### Calculatorul
+
+Rețeaua (200 de intrări, 96 de neuroni, 3 ieșiri: câștig, marț dat, marț primit) a învățat jucând contra ei însăși:
+
+```bash
+gcc -O3 -march=native -ffast-math -o td tools/antrenare.c -lm -lpthread
+```
+
+```bash
+./td 900000 ponderi.bin
+```
+
+```bash
+python3 tools/exporta.py ponderi.bin
+```
+
+## Teste
+
+```bash
+node tools/test.js
+```
+
+```bash
+python3 -m http.server 8300
+```
+
+```bash
+node tools/e2e.js
+```
+
+Primul verifică regulile, meciurile, lecțiile și deschiderile. Ultimul cere Playwright și serverul pornit; joacă meciuri întregi prin atingeri și verifică așezarea pe cinci mărimi de ecran, în ambele teme.
+
+## Publicare
+
+GitHub Pages servește ramura `main`. La fiecare schimbare crește `VERSION` din `sw.js`, altfel telefoanele rămân pe versiunea veche.
+
+## Licențe
+
+Fontul Gabarito e sub SIL Open Font License (`assets/gabarito-LICENSE.txt`). Rețeaua și restul codului sunt scrise pentru acest proiect.

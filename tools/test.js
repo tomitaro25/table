@@ -1,0 +1,40 @@
+/** Verificări fără browser: regulile, meciul, motorul și lecțiile. Rulare: node tools/test.js */
+'use strict';
+const fs = require('fs'), vm = require('vm'), path = require('path'), W = { Math, console, atob }; W.window = W; vm.createContext(W);
+for (const f of ['rules', 'match', 'net', 'engine', 'data-lessons']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), W);
+const { Rules: R, Match, Turn, Engine, LESSONS, OPENINGS } = W; let bad = 0, n = 0;
+const ok = (c, t) => { n++; if (!c) { bad++; console.log('✗ ' + t); } }, d6 = () => 1 + Math.floor(Math.random() * 6), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const side = t => { const b = new Array(25).fill(0); for (const x of t.split(' ').filter(Boolean)) { const [p, k] = x.split(':').map(Number); b[p - 1] = k; } return b; };
+const throws = f => { try { f(); return false; } catch { return true; } };
+
+// 1. Meciuri la întâmplare: fiecare mutare pas cu pas trebuie să fie în lista mutărilor; salvarea refăcută dă aceeași poziție
+for (let g = 0; g < 150; g++) {
+  const len = [1, 3, 5, 7][g % 4], m = new Match({ len, cube: g % 2 === 1 }); let k = 0;
+  while (m.phase !== 'over' && k++ < 6000) {
+    if (m.phase === 'open') { let a, b; do { a = d6(); b = d6(); } while (a === b); m.apply('o' + a + b); }
+    else if (m.phase === 'roll') { if (m.canDouble(m.turn) && Math.random() < .08) m.apply('d'); else m.apply('r' + d6() + d6()); }
+    else if (m.phase === 'double') m.apply(Math.random() < .6 ? 't' : 'p');
+    else if (m.phase === 'end') m.apply('n');
+    else {
+      const t = new Turn(m.pos, m.turn, ...m.dice), start = R.key(m.pos), all = R.plays(m.pos, m.turn, ...m.dice); while (!t.done) { const s = R.steps(t.pos, t.side, t.left), x = s[Math.floor(Math.random() * s.length)]; ok(t.step(x.from, x.die), 'pas legal refuzat'); }
+      ok(all.some(p => R.key(p.pos) === R.key(t.pos)), 'mutare lipsă din listă'); const e = R.key(t.pos), st = t.steps.slice(); while (t.undo()); ok(R.key(t.pos) === start && t.left.length === t.all.length, 'retragerea nu reface poziția'); m.apply(Match.moveEvent(st)); if (m.phase === 'roll') ok(R.key(m.pos) === e, 'poziție greșită după mutare');
+      if (m.phase === 'roll') for (const s of [0, 1]) ok(m.pos[s].every(x => x >= 0) && m.pos[s].reduce((x, y) => x + y, 0) + R.off(m.pos[s]) === 15, 'nu sunt 15 piese');
+    }
+  }
+  ok(m.phase === 'over' && Math.max(...m.score) >= len, 'meci neterminat'); const c = new Match({ len, cube: g % 2 === 1 }, m.log); ok(same(c.score, m.score) && same(c.pos, m.pos), 'refacerea din jurnal diferă');
+}
+// 2. Evenimente imposibile
+{ const m = new Match({ len: 3, cube: false }); for (const e of ['r31', 'd', 'o33', 'o71', 'm1.1', 'x', '', 'n', 't']) ok(throws(() => m.apply(e)), 'acceptă ' + e); m.apply('o31'); for (const e of ['m', 'm23.6', 'm7.3', 'r11', 'q5.1']) ok(throws(() => m.apply(e)), 'acceptă ' + e); }
+// 3. Lecțiile: 15 piese cel mult, nicio piesă suprapusă, mutările cerute legale și bune
+const play = (p, w, dice) => { const t = new Turn(p, 0, ...dice); for (const x of w.split(' ')) { const [f, d] = x.split('.').map(Number); if (!t.step(f - 1, d)) return null; } return t.done ? t : null; };
+const cost = (p, w, dice) => { const l = Engine.ahead ? Engine.best(Object.assign(new Match({ len: 7 }), { pos: p, turn: 0, dice, phase: 'move' })) : [], k = R.key(play(p, w, dice).pos), x = l.find(y => R.key(y.pos) === k); return x ? l[0].u - x.u : 9; };
+const ids = new Set();
+for (const l of LESSONS.flatMap(c => c.lessons)) { ok(!ids.has(l.id), 'id dublat ' + l.id); ids.add(l.id); l.steps.forEach((x, i) => {
+  const at = `${l.id}/${i + 1}`, p = [side(x.me), side(x.op)]; for (const s of p) ok(s.reduce((a, b) => a + b, 0) <= 15, at + ': prea multe piese'); for (let k = 0; k < 24; k++) ok(!(p[0][k] && p[1][23 - k]), `${at}: piese suprapuse pe ${k + 1}`);
+  if (x.dice) { ok(R.plays(p, 0, ...x.dice).length, at + ': nicio mutare'); for (const w of x.want || []) { ok(play(p, w, x.dice), `${at}: ${w} ilegală`); const c = play(p, w, x.dice) ? cost(p, w, x.dice) : 0; ok(c < .06, `${at}: ${w} costă ${c.toFixed(3)}`); } ok(x.want || x.any, at + ': fără răspuns'); }
+  if (x.q) ok(x.q[x.right] && x.ok, at + ': întrebare fără răspuns');
+}); }
+ok(OPENINGS.length === 15 && new Set(OPENINGS.map(o => o.r.join())).size === 15, '15 deschideri'); for (const o of OPENINGS) for (const w of o.ok) { ok(play(R.start(), w, o.r), `deschidere ${o.r}: ${w} ilegală`); const c = play(R.start(), w, o.r) ? cost(R.start(), w, o.r) : 0; ok(c < .06, `deschidere ${o.r}: ${w} costă ${c.toFixed(3)}`); }
+// 4. Șansele de lovire din lecția „Cât de des ești lovit” (o piesă singură, fără nimic la mijloc)
+{ const hits = d => { let k = 0; const p = [new Array(25).fill(0), new Array(25).fill(0)]; p[0][20] = 1; p[1][23 - (20 - d)] = 1; for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) if (R.plays(p, 0, a, b).some(x => x.steps.some(s => s.hit))) k++; return k; }; ok(hits(1) === 11, 'lovire la 1: ' + hits(1)); ok(hits(4) === 15 || hits(4) === 14, 'lovire la 4: ' + hits(4)); ok(hits(6) === 17, 'lovire la 6: ' + hits(6)); ok(hits(7) === 6, 'lovire la 7: ' + hits(7)); console.log('lovire la 1/4/6/7:', hits(1), hits(4), hits(6), hits(7)); }
+console.log(`${n} verificări, ${bad} greșeli`); process.exit(bad ? 1 : 0);

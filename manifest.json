@@ -1,0 +1,19 @@
+{
+  "name": "Table",
+  "short_name": "Table",
+  "description": "Joacă table contra calculatorului sau în doi și vezi unde ai greșit.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e2ebed",
+  "theme_color": "#e2ebed",
+  "lang": "ro",
+  "categories": ["games"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Prima mutare", "url": "./index.html#/deschideri" }]
+}
