@@ -43,15 +43,15 @@
       busy = true; refresh(); await wait(900); if (dead()) return; const yes = Engine.takes(m, cur.level); busy = false; emit(yes ? 't' : 'p'); toast(yes ? `${name(1)} primește cubul. Se joacă pe ${m.cube.v}.` : `${name(1)} refuză cubul.`); if (!yes) sfx('end'); refresh(); go(); return;
     }
     if (m.phase === 'roll' && (!human(s) || auto)) {
-      busy = true; refresh(); await wait(auto ? 250 : 500); if (dead()) return;
+      busy = true; refresh(); await wait(auto ? 250 : 500); if (dead()) return; if (human(s) && !auto) { busy = false; refresh(); return; }
       if (!auto && Engine.wantsDouble(m, cur.level)) { busy = false; emit('d'); sfx('good'); say(name(1) + ' dublează'); refresh(); return; }
       busy = false; throwDice(false); return;
     }
     if (m.phase === 'move' && (!human(s) || auto)) {
-      busy = true; refresh(); await wait(auto ? 200 : 350); if (dead()) return;
+      busy = true; refresh(); await wait(auto ? 200 : 350); if (dead()) return; if (human(s) && !auto) { busy = false; refresh(); return; }
       if (turn.stuck) { note = 'Nicio mutare'; refresh(); await wait(1100); if (dead()) return; }
       else {
-        const st = auto && human(s) ? Engine.best(m, 0)[0].steps : Engine.move(m, cur.level);
+        const st = human(s) ? Engine.best(m, 0)[0].steps : Engine.move(m, cur.level);
         for (const x of st) { const y = turn.step(x.from, x.die); if (!y) break; show(); knock(y); await wait(auto ? 260 : 460); if (dead()) return; }
         say(`${name(s)} mută ${R.text(turn.steps)}`);
       }

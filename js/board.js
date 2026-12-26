@@ -22,7 +22,7 @@
       this.buttons(); this.hot.addEventListener('pointerdown', e => this.down(e)); this.hot.addEventListener('click', e => this.click(e)); this.hot.addEventListener('keydown', e => this.key(e));
       this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(host); this.layout();
     }
-    destroy() { this.ro.disconnect(); clearInterval(this.rollT); }
+    destroy() { this.ro.disconnect(); this.stopRoll(); }
     // ── Geometrie: coordonate în unități, x 0…W, y 0…H ──
     col(i) { const n = i < 12 ? 11 - i : i - 12; return n * U + (n > 5 ? MID : 0) + U / 2; } // centrul coloanei punctului i (văzut de jucătorul 0)
     /** Locul celei de-a k-a piese din n, pe `loc`, pentru jucătorul s. */
@@ -133,17 +133,19 @@
     // ── Zaruri, cub, săgeți ──
     /** d: { side: 0|1, v:[a,b], used:[bool…], open } sau null. Dubla se vede ca patru zaruri. */
     dice(d) {
-      this.diceS = d; clearInterval(this.rollT); const g = this.L.dice; g.innerHTML = ''; if (!d) return []; const H = this.H, y = H / 2, out = [];
+      this.diceS = d; this.stopRoll(); const g = this.L.dice; g.innerHTML = ''; if (!d) return []; const H = this.H, y = H / 2, out = [];
       const put = (v, x, s, used, k, sc) => { const o = el('g', { class: `die c${s}${used ? ' used' : ''}`, style: `transform:translate(${x}px,${y}px) rotate(${[-8, 7, -4, 9][k]}deg) scale(${(sc || 1.12) * (this.H > 1450 ? 1.25 : 1)})` }, g); dieSvg(o, v); out.push([o, v]); };
       const cx = s => (s ? 3 * U : 9 * U + MID);
       if (d.open) { put(d.v[0], cx(0), 0, false, 0); put(d.v[1], cx(1), 1, false, 1); return out; }
       const l = d.v[0] === d.v[1] ? [d.v[0], d.v[0], d.v[0], d.v[0]] : d.v, st = (l.length > 2 ? 92 : 104) * (this.H > 1450 ? 1.2 : 1); l.forEach((v, i) => put(v, cx(d.side) + (i - (l.length - 1) / 2) * st, d.side, d.used && d.used[i], i, l.length > 2 ? .98 : 1.12)); return out;
     }
     /** Rostogolește și se oprește pe valori. */
+    /** Oprește rostogolirea; cine o aștepta merge mai departe. */
+    stopRoll() { clearInterval(this.rollT); this.L.dice.classList.remove('rolling'); const f = this.rolled; this.rolled = null; if (f) f(); }
     roll(d, ms) {
       const l = this.dice(d); if (matchMedia('(prefers-reduced-motion: reduce)').matches || ms < 100) return Promise.resolve();
       this.L.dice.classList.add('rolling'); const t0 = performance.now();
-      return new Promise(ok => { this.rollT = setInterval(() => { const end = performance.now() - t0 > ms; l.forEach(([g, v]) => dieSvg(g, end ? v : 1 + Math.random() * 6 | 0)); if (end) { clearInterval(this.rollT); this.L.dice.classList.remove('rolling'); ok(); } }, 65); });
+      return new Promise(ok => { this.rolled = ok; this.rollT = setInterval(() => { const end = performance.now() - t0 > ms; l.forEach(([g, v]) => dieSvg(g, end ? v : 1 + Math.random() * 6 | 0)); if (end) this.stopRoll(); }, 65); });
     }
     /** c: { v, owner, offer } sau null */
     cube(c) { this.cubeS = c; const H = this.H; if (!c) { this.L.cube.innerHTML = ''; return; } const y = c.owner < 0 ? H / 2 : c.owner ? 46 : H - 46; this.L.cube.innerHTML = `<g style="transform:translate(${6 * U + MID / 2}px,${y}px)"><rect x="-36" y="-36" width="72" height="72" rx="12"/><text dy="2">${c.v === 1 ? 64 : c.v}</text></g>`; }
