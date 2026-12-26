@@ -37,4 +37,18 @@ for (const l of LESSONS.flatMap(c => c.lessons)) { ok(!ids.has(l.id), 'id dublat
 ok(OPENINGS.length === 15 && new Set(OPENINGS.map(o => o.r.join())).size === 15, '15 deschideri'); for (const o of OPENINGS) for (const w of o.ok) { ok(play(R.start(), w, o.r), `deschidere ${o.r}: ${w} ilegală`); const c = play(R.start(), w, o.r) ? cost(R.start(), w, o.r) : 0; ok(c < .06, `deschidere ${o.r}: ${w} costă ${c.toFixed(3)}`); }
 // 4. Șansele de lovire din lecția „Cât de des ești lovit” (o piesă singură, fără nimic la mijloc)
 { const hits = d => { let k = 0; const p = [new Array(25).fill(0), new Array(25).fill(0)]; p[0][20] = 1; p[1][23 - (20 - d)] = 1; for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) if (R.plays(p, 0, a, b).some(x => x.steps.some(s => s.hit))) k++; return k; }; ok(hits(1) === 11, 'lovire la 1: ' + hits(1)); ok(hits(4) === 15 || hits(4) === 14, 'lovire la 4: ' + hits(4)); ok(hits(6) === 17, 'lovire la 6: ' + hits(6)); ok(hits(7) === 6, 'lovire la 7: ' + hits(7)); console.log('lovire la 1/4/6/7:', hits(1), hits(4), hits(6), hits(7)); }
+// 5. Calculatorul: abaterile stau sub limita nivelului, iar în cursă joacă mereu cea mai bună mutare
+for (let g = 0; g < 10; g++) {
+  const m = new Match({ len: 1 }); { let a, b; do { a = d6(); b = d6(); } while (a === b); m.apply('o' + a + b); }
+  while (m.phase !== 'over') {
+    if (m.phase === 'roll') { m.apply('r' + d6() + d6()); continue; }
+    const s = m.turn, lv = 1 + g % 5, st = Engine.move(m, lv), race = !R.contact(m.pos), q = R.clone(m.pos); for (const x of st) R.push(q, s, x.from, x.die);
+    const l = Engine.rank(m.pos, s, ...m.dice, Engine.weights(m, s), 6), x = l.find(y => R.key(y.pos) === R.key(q)), c = l[0].u - x.u, L = Engine.LEVELS[lv];
+    ok(c <= (race ? .0021 : L.far ? .05 : L.soft ? L.cap + 1e-9 : .0021), `${L.name}: mutare care costă ${c.toFixed(3)}`); m.apply(Match.moveEvent(st));
+  }
+}
+{ const p = [side('6:1 5:1 3:2'), side('1:2')], m = Object.assign(new Match({ len: 1 }), { pos: p, turn: 0, dice: [6, 5], phase: 'move' }); for (let lv = 1; lv < 6; lv++) ok(Engine.move(m, lv).every(x => x.to < 0), 'nu scoate piesele la final'); }
+// 6. Zarurile din joc: cele 36 de perechi au șanse egale, iar o aruncare nu depinde de cea dinainte (hi pătrat, 35 de grade; 90 = o alarmă falsă la peste 100.000 de rulări)
+{ const src = /function die\(\) \{.*\}/.exec(fs.readFileSync(path.join(__dirname, '../js/play.js'), 'utf8'))[0], die = new Function('crypto', src + '; return die;')(require('crypto').webcrypto), N = 360000, l = Array.from({ length: N + 3 }, die);
+  const chi = lag => { const c = new Array(36).fill(0); for (let i = 0; i < N; i++) c[(l[i] - 1) * 6 + l[i + lag] - 1]++; return c.reduce((t, x) => t + (x - N / 36) ** 2 / (N / 36), 0); }; ok(l.every(x => x >= 1 && x <= 6), 'zar în afara 1–6'); for (const k of [1, 2, 3]) { const x = chi(k); ok(x < 90, `zaruri neuniforme (pas ${k}): ${x.toFixed(1)}`); console.log(`zaruri, hi pătrat la pasul ${k}: ${x.toFixed(1)} (așteptat în jur de 35)`); } }
 console.log(`${n} verificări, ${bad} greșeli`); process.exit(bad ? 1 : 0);

@@ -46,6 +46,10 @@ gcc -O3 -march=native -ffast-math -o td tools/antrenare.c -lm -lpthread
 python3 tools/exporta.py ponderi.bin
 ```
 
+Fiecare adversar ordonează mutările cu răspunsul celuilalt inclus. Cei trei mai slabi aleg uneori alta, dar numai dintre cele apropiate de cea mai bună (`soft` și `cap` în `js/engine.js`), iar în cursă nu greșesc intenționat. Campioana verifică primele variante cu încă un pas înainte.
+
+Pierderea medie pe mutare, în miimi de punct, pe 1.600 de poziții judecate cu GNU Backgammon: Nepotul 22, Vecina 12, Nea Gicu 7, Bunicul 5, Campioana 4.
+
 ## Teste
 
 ```bash

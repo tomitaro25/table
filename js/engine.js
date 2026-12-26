@@ -69,32 +69,55 @@
     return t;
   }
 
+  /** Încă un pas înainte: după fiecare aruncare, celălalt răspunde cel mai bine, iar poziția rezultată se verifică și ea. */
+  function ahead2(p, s, g) {
+    let t = 0; const inv = [g[1], g[0]];
+    for (const [a, b, w] of ROLLS) { let q = null, best = -9; for (const x of R.plays(p, s, a, b)) { const u = -util(value(x.pos, 1 - s), inv); if (u > best) { best = u; q = x.pos; } } t += w * (R.off(q[s]) === 15 ? best : -ahead(q, 1 - s, inv)); }
+    return t;
+  }
+  /** Între mutări practic egale (partidă deja hotărâtă, cursă), cea firească: scoate, adu piesele acasă, nu le îngrămădi. */
+  function tidy(l, s) {
+    if (l.length < 2 || !l.every(x => !R.contact(x.pos))) return l; const n = l.findIndex(x => l[0].u - x.u > .002), k = n < 0 ? l.length : n; if (k < 2) return l;
+    const f = x => { const b = x.pos[s]; let out = 0, pile = 0; for (let i = 0; i < 25; i++) { if (i > 5) out += b[i] * (Math.floor(i / 6)); pile += b[i] * b[i]; } return R.off(b) * 1e4 - out * 200 - pile; };
+    return l.slice(0, k).sort((x, y) => f(y) - f(x)).concat(l.slice(k));
+  }
+
+  /**
+   * Fiecare adversar vede mutările în ordinea adevărată, apoi alege dintre cele apropiate de cea mai bună.
+   * soft: cât de des se abate de la ea; cap: cât poate costa cel mult o abatere (în puncte), ca să nu iasă mutări fără rost.
+   */
   const LEVELS = [null,
-    { name: 'Nepotul', desc: 'A învățat regulile săptămâna asta. Lasă piese singure peste tot.', noise: .42 },
-    { name: 'Vecina', desc: 'Joacă din instinct și lovește tot ce prinde.', noise: .2 },
-    { name: 'Nea Gicu', desc: 'Client vechi al parcului. Greșește rar, dar greșește.', noise: .09 },
-    { name: 'Bunicul', desc: 'Știe deschiderile pe de rost și nu iartă.', noise: 0 },
-    { name: 'Campioana', desc: 'Se gândește și la răspunsul tău, la toate cele 36 de aruncări.', noise: 0, deep: 6 }];
+    { name: 'Nepotul', desc: 'Știe regulile și mută cu cap, dar încă nu vede mereu ce e mai bine.', soft: .07, cap: .16 },
+    { name: 'Vecina', desc: 'Joacă din instinct și îi place să lovească.', soft: .035, cap: .1, hit: .03 },
+    { name: 'Nea Gicu', desc: 'Client vechi al parcului. Greșește rar și puțin.', soft: .015, cap: .05 },
+    { name: 'Bunicul', desc: 'Știe deschiderile pe de rost, se gândește la răspunsul tău și nu iartă.', soft: 0 },
+    { name: 'Campioana', desc: 'Vede două mutări înainte, la toate cele 36 de aruncări.', soft: 0, far: 4 }];
 
   const api = {
     LEVELS, value, util, weights, rank, ahead, met, mwc, ROLLS,
     /** Mutarea adversarului de nivel n. */
     move(m, n) {
-      const s = m.turn, L = LEVELS[n], g = weights(m, s), l = rank(m.pos, s, m.dice[0], m.dice[1], g, L.deep); if (l.length < 2 || !L.noise) return l[0].steps;
-      let best = null, bu = -99; for (const x of l) { const u = x.u + gauss() * L.noise; if (u > bu) { bu = u; best = x; } } return best.steps;
+      const s = m.turn, L = LEVELS[n], g = weights(m, s); let l = rank(m.pos, s, m.dice[0], m.dice[1], g, 6); const race = !R.contact(m.pos);
+      if (L.far && !race && l.length > 1) { const inv = [g[1], g[0]], top = l.filter((x, i) => i < L.far && l[0].u - x.u < .05); if (top.length > 1) {
+        const t0 = Date.now(), seen = []; for (const x of top) { if (seen.length > 1 && Date.now() - t0 > 350) break; x.u = -ahead2(x.pos, 1 - s, inv); seen.push(x); } // pe telefoane lente, mai puține variante
+        l = seen.sort((x, y) => y.u - x.u);
+      } }
+      if (!L.soft || race || l.length < 2) return tidy(l, s)[0].steps; // în cursă nimeni nu greșește de dragul greșelii
+      const c = l.filter(x => l[0].u - x.u <= L.cap), w = c.map(x => Math.exp((x.u - l[0].u + (L.hit && x.steps.some(y => y.hit) ? L.hit : 0)) / L.soft));
+      let r = Math.random() * w.reduce((x, y) => x + y, 0), i = 0; while (i < c.length - 1 && (r -= w[i]) > 0) i++; return c[i].steps;
     },
-    best(m, deep) { return rank(m.pos, m.turn, m.dice[0], m.dice[1], weights(m, m.turn), deep === undefined ? 6 : deep); },
+    best(m, deep) { return tidy(rank(m.pos, m.turn, m.dice[0], m.dice[1], weights(m, m.turn), deep === undefined ? 6 : deep), m.turn); },
     /** Dublez? (cel la rând, înainte de aruncare) */
     wantsDouble(m, n) {
       const s = m.turn; if (!m.canDouble(s)) return false; const o = value(m.pos, s), v = m.cube.v, a = m.len - m.score[s], b = m.len - m.score[1 - s];
       const nd = mwc(m, s, o, v), dt = mwc(m, s, o, 2 * v), dp = met(a - v, b); if (nd >= dp) return false;
       if (b - v <= 0 && a > v) return true; // dacă pierd partida pierd meciul: n-am ce risca
-      return dt > nd && o[0] > (m.cube.owner < 0 ? .7 : .73) + (LEVELS[n].noise ? gauss() * LEVELS[n].noise * .25 : 0);
+      return dt > nd && o[0] > (m.cube.owner < 0 ? .7 : .73) + gauss() * LEVELS[n].soft * .6;
     },
     /** Primesc cubul? (cel care NU e la rând) */
     takes(m, n) {
       const s = 1 - m.turn, o = value(m.pos, m.turn), me = [1 - o[0], o[2], o[1]], v = m.cube.v, a = m.len - m.score[s], b = m.len - m.score[1 - s];
-      const live = a > 2 * v ? .035 : 0; return mwc(m, s, me, 2 * v) + live + (LEVELS[n].noise ? gauss() * LEVELS[n].noise * .15 : 0) >= met(a, b - v);
+      const live = a > 2 * v ? .035 : 0; return mwc(m, s, me, 2 * v) + live + gauss() * LEVELS[n].soft * .4 >= met(a, b - v);
     },
     /** Cât costă cedarea pentru s: 1 (linie) sau 2 (marț), cinstit față de poziție. */
     resignCost(m, s) { if (R.off(m.pos[s])) return 1; const o = value(m.pos, s); return o[2] > .3 * (1 - o[0]) + .1 ? 2 : 1; },
