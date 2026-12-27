@@ -152,7 +152,7 @@
     board.allow(m.turn < 0 ? 0 : m.turn, mine && !turn.done ? moveOptions(turn.pos, m.turn, turn.left) : null); strips(); acts();
   }
   function acts() {
-    log(); const a = $('#acts', root); if (!a) return; const G = $('.stage', root).classList; G.toggle('ask', !!m.result || (m.phase === 'double' && human(1 - m.turn))); G.toggle('more', m.cubeOn || (!R.contact(m.pos) && m.phase !== 'open')); const p = m.phase, my = human(m.turn), race = !R.contact(m.pos) && p !== 'open' && !m.result; a.hidden = !!m.result; if (m.result) return;
+    log(); const a = $('#acts', root); if (!a) return; const G = $('.stage', root).classList; G.toggle('ask', !!m.result || (m.phase === 'double' && human(1 - m.turn))); G.toggle('more', m.cubeOn || (!R.contact(m.pos) && m.phase !== 'open')); const p = m.phase, my = human(m.turn), race = !R.contact(m.pos) && p !== 'open' && !m.result; a.hidden = !!m.result; $('.alt', root).hidden = !!m.result; if (m.result) return;
     let big;
     if (p === 'double' && human(1 - m.turn)) { a.className = 'offer card stack'; a.innerHTML = `<p class="say"><b>${two() ? name(m.turn) + ' dublează.' : name(1) + ' dublează.'}</b> ${two() ? name(1 - m.turn) + ', primești' : 'Primești'} să jucați pe ${m.cube.v * 2}? Dacă refuzi, pierzi ${nr(m.cube.v, 'punct', 'puncte')}.</p><div class="row-b"><button class="btn pri" data-a="take">Primesc</button><button class="btn hot" data-a="pass">Refuz</button></div>`; a.scrollIntoView({ block: 'nearest' }); return; }
     if (net() && p === 'open' && link.on && !link.joined) {
@@ -204,11 +204,11 @@
     root.innerHTML = `<div class="stage ${m ? '' : 'pre'}"><section class="bcol" aria-label="Tabla">${m ? '<div class="who" id="w1"></div>' : ''}<div class="bwrap"><div id="bd"></div></div>${m ? '<div class="who" id="w0"></div>' : ''}</section><section class="stack" id="side"></section></div>`;
     board = new Board($('#bd', root), { onMove }); const side = $('#side', root);
     if (!m) { board.set(R.start(), false); side.innerHTML = setup(); bindSetup($('#setup', side)); return; }
-    side.innerHTML = '<div id="end" hidden></div><div id="acts" class="acts"></div>' + (cur.len > 1 ? '<p class="dim sm" id="crw" hidden>Partida Crawford: unul mai are nevoie de un singur punct, așa că acum nu se dublează.</p>' : '') + '<div id="log" class="log" aria-hidden="true"></div>';
+    side.innerHTML = '<div id="end" hidden></div><div id="acts" class="acts"></div>' + `<button class="btn wide alt" data-e="fresh">${Online.enabled && !net() ? 'Alt meci sau online' : 'Alt meci'}</button>` + (cur.len > 1 ? '<p class="dim sm" id="crw" hidden>Partida Crawford: unul mai are nevoie de un singur punct, așa că acum nu se dublează.</p>' : '') + '<div id="log" class="log" aria-hidden="true"></div>';
     side.onclick = e => {
       const a = e.target.closest('[data-a]'), b = e.target.closest('[data-e]'); if (a) { const kb = !e.detail; act(a.dataset.a); if (kb && !document.activeElement.closest('dialog') && board) { const g = $('.big:not(:disabled)', root); if (g) g.focus({ preventScroll: true }); else board.focusNow(); } }
       if (b && net() && 'next again'.includes(b.dataset.e)) { if (b.dataset.e === 'next' ? tell('n', m.log.length) : Online.say({ t: 'again' })) b.disabled = true; else toast('Nu e legătură la internet.'); return; }
-      if (b) ({ next, again: () => begin({ mode: cur.mode, level: cur.level, len: cur.len, cube: cur.cube }), new: drop, stop: () => ask('Oprești meciul?', net() ? 'Poți reveni oricând pe același link, timp de 30 de zile.' : 'Scorul de până acum nu se păstrează.', 'Oprește', drop, 'hot') })[b.dataset.e]();
+      if (b) ({ next, again: () => begin({ mode: cur.mode, level: cur.level, len: cur.len, cube: cur.cube }), new: drop, fresh: () => ask('Începi alt meci?', net() ? 'La acesta poți reveni pe același link, timp de 30 de zile.' : 'Partida de acum nu se păstrează.', 'Alt meci', drop, 'hot'), stop: () => ask('Oprești meciul?', net() ? 'Poți reveni oricând pe același link, timp de 30 de zile.' : 'Scorul de până acum nu se păstrează.', 'Oprește', drop, 'hot') })[b.dataset.e]();
     };
     if ($('#crw', side)) $('#crw', side).hidden = !m.crawford; board.set(turn ? turn.pos : m.pos, false); refresh(); if (m.result) endCard();
   }

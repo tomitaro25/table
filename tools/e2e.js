@@ -10,10 +10,10 @@ const G = {
     await Promise.all([{ mode: 'ai', level: 1, len: 3, cube: true }, { mode: '2', len: 3, cube: true }, { mode: 'ai', level: 5, len: 1, cube: false }].map(async o => {
       const p = await open(b, { width: 390, height: 844 }, o.level === 5); await p.evaluate(o => { Store.set({ fast: true }); const w = setTimeout; window.setTimeout = (f, t, ...a) => w(f, (t || 0) / 15, ...a); Store.current = { id: 't1', log: [], date: 1, hints: 0, ...o }; Play.reset(); route(); }, o);
       let i = 0, prev = '', same = 0;
-      for (; i < 6000; i++) {
+      for (; i < 6000;) { // i numără schimbările de stare, nu așteptările din animații
         const s = await p.evaluate(() => { const { m, turn } = Play._state(); if (!m || m.phase === 'over') return null; const q = x => !!document.querySelector(x); return { k: m.log.length + ':' + (turn ? turn.steps.length : 0), next: q('#end:not([hidden]) [data-e=next]'), take: q('[data-a=take]'), dbl: q('[data-a=double]'), big: q('.big:not(:disabled)'), best: window.finishFast && turn && !turn.steps.length && !turn.stuck && q('.bd.live') ? Engine.best(m, 0)[0].steps.map(x => m.turn && x.from < 24 ? 23 - x.from : x.from) : null, mv: q('.bd.live') ? [...moveOptions(turn.pos, m.turn, turn.left)].map(([f, l]) => [m.turn && f < 24 ? 23 - f : f, l.map(x => (x.to < 0 ? -1 : m.turn ? 23 - x.to : x.to))]) : null }; });
-        if (i === 1500) await p.evaluate(() => { window.finishFast = true; }); // la întâmplare, un meci poate să nu se mai termine: de aici se mută bine
-        if (!s) break; same = s.k === prev ? same + 1 : 0; prev = s.k; if (same > 500) { ok(false, 'blocat ' + JSON.stringify(s)); break; }
+        if (i > 1500) await p.evaluate(() => { window.finishFast = true; }); // la întâmplare, un meci poate să nu se mai termine: de aici se mută bine
+        if (!s) break; same = s.k === prev ? same + 1 : 0; if (!same) i++; prev = s.k; if (same > 1500) { ok(false, 'blocat ' + JSON.stringify(s)); break; }
         const tap = x => p.locator(`[data-l="${x}"]`).tap({ position: { x: 8, y: 14 } });
         if (s.next) await p.tap('[data-e=next]'); else if (s.take) await p.tap(i > 1500 || Math.random() < .7 ? '[data-a=take]' : '[data-a=pass]');
         else if (s.best) await p.evaluate(() => { const { m, turn } = Play._state(); for (const x of Engine.best(m, 0)[0].steps) turn.step(x.from, x.die); Play.redraw(); });
@@ -49,6 +49,7 @@ const G = {
     const p = await open(b, { width: 390, height: 844 }); await put(p, ['o31', 'm7.3,5.1'], { mode: '2' }); await p.tap('.big'); await p.waitForTimeout(60); const d = await p.evaluate(() => Store.current.log.join()); await p.reload(); await p.waitForTimeout(500); ok(await p.evaluate(() => Store.current.log.join()) === d && /r\d\d$/.test(d), 'zarurile se schimbă la reîncărcare ' + d);
     ok(await p.locator('.die').count() >= 2, 'zarurile nu apar după reîncărcare'); await done(p);
     const q = await open(b, { width: 390, height: 844 }); await put(q, ['o13']); await q.waitForTimeout(100); await q.evaluate(() => { location.hash = '#/invata'; }); await q.waitForTimeout(1500); await q.evaluate(() => { location.hash = '#/joaca'; }); await q.waitForFunction(() => Play._state().m.turn === 0 && !Play._state().busy, null, { timeout: 15000 }); ok(await q.evaluate(() => Play._state().m.log.length === 2), 'plecat din pagină în timpul mutării'); await done(q);
+    const f = await open(b, { width: 390, height: 844 }); await put(f, ['o31']); await f.tap('.alt'); await f.tap('dialog button:text-is("Alt meci")'); await f.waitForSelector('#setup [name=mode][value=net]', { state: 'attached' }); await done(f);
     const r = await open(b, { width: 390, height: 844 }); await r.evaluate(() => { Store.current = { id: 'z', mode: 'ai', level: 2, len: 1, cube: false, log: ['o31', 'm0.6'], date: 1, hints: 0 }; }); await r.reload(); ok(await r.locator('#setup').count() === 1, 'partidă stricată'); await done(r);
   },
   async lectii(b) {
