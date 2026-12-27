@@ -4,11 +4,11 @@
  */
 (function (root) {
   'use strict';
-  const node = typeof module !== 'undefined', R = root.Rules || require('./rules.js').Rules, NET = root.NET || require('./net.js').NET;
+  const R = root.Rules || require('./rules.js').Rules, NET = root.NET || require('./net.js').NET;
   const NI = 200, NH = 96, NO = 3;
   let W = null;
   function load() {
-    const bin = node ? Buffer.from(NET.data, 'base64') : Uint8Array.from(atob(NET.data), c => c.charCodeAt(0));
+    const bin = Uint8Array.from(atob(NET.data), c => c.charCodeAt(0));
     const q = new Int16Array(new Uint8Array(bin).buffer), f = Float32Array.from(q, (v, i) => v); let k = 0;
     const take = (n, s) => { const o = f.slice(k, k + n); k += n; for (let i = 0; i < n; i++) o[i] *= s; return o; };
     // Stratul întâi stă pe intrări, ca să se adune doar cele nenule

@@ -1,6 +1,6 @@
 /**
  * Verificări în browser. Rulare: python3 -m http.server 8300 (din rădăcina proiectului), apoi node tools/e2e.js [grup…]
- * Grupuri: meci, atingeri, cub, final, reluare, lectii, asezare, date, offline. Cere Playwright.
+ * Grupuri: meci, atingeri, cub, final, reluare, lectii, asezare, date, online, offline. Cere Playwright.
  */
 'use strict';
 const { chromium } = require('playwright'), URL0 = process.env.TABLE_URL || 'http://localhost:8300/', only = process.argv.slice(2);
@@ -80,6 +80,28 @@ const G = {
     for (const t of L) ok(await p.evaluate(t => !Store.restore(t), t), 'acceptă ' + t.slice(0, 80)); await p.evaluate(() => { Store.lessonDone('drum'); Store.rolled('me', 3, 3); }); const c = await p.evaluate(() => { const c = Store.backup(); Store.wipe(); return c; }); ok(await p.evaluate(c => Store.restore(c) && Store.lessons.drum === 1 && Store.dice.me.d === 1, c), 'copia nu se reface');
     await p.evaluate(() => { for (const k of ['settings', 'games', 'cards', 'days', 'dice', 'lessons', 'base', 'current']) localStorage.setItem('table_' + k, '{"x":[1,null],"n":"<b>"}'); }); for (const h of ['joaca', 'invata', 'progres', 'deschideri', 'partida/x', 'constructor', '%E0%A4%A']) { await p.goto(URL0 + '#/' + h); await p.reload(); ok((await p.innerText('#view')).length > 10, 'pagină goală ' + h); } await done(p);
     const x = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), q = await x.newPage(); q.errs = []; q.on('pageerror', e => q.errs.push(e.message)); await q.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocat', 'SecurityError'); } })); await q.goto(URL0); await q.click('text=Începe'); await q.waitForSelector('.big'); await done(q);
+  },
+  /** Cere serverul pornit: npx wrangler dev --port 8787. Fără el, grupul se sare. */
+  async online(b) {
+    const API = 'http://localhost:8787'; if (!(await fetch(API).then(r => r.ok, () => false))) { console.log('  (online: sărit, serverul nu e pornit)'); return; }
+    const phone = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block', bypassCSP: true }), p = await c.newPage(); p.setDefaultTimeout(15000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.addInitScript(u => { window.ONLINE_URL = u; const w = setTimeout; window.setTimeout = (f, t, ...a) => w(f, (t || 0) / 15, ...a); }, API); await p.goto(URL0); await p.evaluate(() => Store.set({ fast: true, sound: false })); return p; };
+    const A = await phone(), B = await phone(), C = await phone();
+    await A.tap('[name=mode][value=net]'); await A.fill('[name=name]', 'Ana <b>'); await A.tap('[name=len][value="3"]'); await A.tap('text=Începe'); await A.waitForSelector('.code'); const code = await A.innerText('.code'); ok(/^[A-Z2-9]{8}$/.test(code), 'cod ' + code);
+    const enter = async (p, n) => { await p.goto(URL0 + '#/intra/' + code); await p.fill('[name=name]', n); await p.tap('text=Intră în partidă'); }; await enter(B, 'Bogdan'); await A.waitForSelector('text=Bogdan'); await B.waitForSelector('text=Ana b'); await B.waitForFunction(() => Play._state().m.len === 3);
+    await enter(C, 'Al treilea'); await C.waitForSelector('text=joacă deja doi'); await C.waitForSelector('#setup');
+    // Încercări de trișat direct pe legătură: zaruri alese, mutarea celuilalt, legătură fără cheie
+    const st = p => p.evaluate(() => { const { m, busy } = Play._state(), q = x => !!document.querySelector(x); return m ? { log: m.log.slice(), seat: Play._link.seat, phase: m.phase, turn: m.turn, score: m.score, busy, res: !!m.result, next: q('[data-e=next]:not(:disabled)') } : null; }), mir = e => (e[0] === 'o' ? 'o' + e[2] + e[1] : e[0] === 'q' ? `q${1 - e[1]}.${e[3]}` : e), same = async () => { const [x, y] = [await st(A), await st(B)]; return x && y && JSON.stringify(x.log.map(mir)) === JSON.stringify(y.log); };
+    await A.evaluate(() => { Online.say({ t: 'ev', n: 0, e: 'o65', round: 1 }); Online.say({ t: 'ev', n: 0, e: 'm23.6', round: 1 }); Online.say({ t: 'ev', n: 0, e: 'x' }); }); await A.waitForTimeout(300); ok((await st(A)).log.length === 0, 'zaruri alese de client'); await C.evaluate(u => new Promise(r => { const w = new WebSocket(u); w.onopen = () => { w.send('{"t":"ev","n":0,"e":"o","round":1}'); w.send('nu e json'); setTimeout(r, 3000); }; }), API.replace('http', 'ws') + '/cam/' + code); ok((await st(A)).log.length === 0, 'eveniment fără cheie');
+    const play = p => p.evaluate(() => { const { m, turn, busy } = Play._state(); if (!m || busy) return; const n = document.querySelector('[data-e=next]:not(:disabled)'); if (n) { n.click(); return; } if (m.phase === 'move' && m.turn === 0 && !turn.done) { for (const x of Engine.best(m, 0)[0].steps) turn.step(x.from, x.die); Play.redraw(); } const g = document.querySelector('.big:not(:disabled)'); if (g) g.click(); });
+    let cut = 0, i = 0; for (; i < 3000; i++) {
+      await Promise.all([play(A), play(B)]); await A.waitForTimeout(5); const x = await st(A); if (x.phase === 'over' && (await st(B)).phase === 'over') break;
+      if (x.log.length > 12 && !cut) { cut = 1; await B.reload(); await A.context().setOffline(true); await A.waitForTimeout(200); await A.context().setOffline(false); await A.reload(); await A.waitForFunction(() => Play._link.on && Play._link.foe); ok(await same() || (await A.waitForTimeout(800), await same()), 'după reîncărcare stările diferă'); }
+    }
+    ok(i < 3000, 'meciul online nu se termină ' + JSON.stringify([await st(A), await st(B)]).slice(-400)); ok(await same(), 'jurnalele diferă'); const [x, y] = [await st(A), await st(B)]; ok(x.score[0] === y.score[1] && x.score[1] === y.score[0], 'scorul diferă'); ok(await A.evaluate(() => Store.games[0].mode === 'net' && Store.games[0].foe === 'Bogdan'), 'meciul online nu e salvat');
+    await A.tap('[data-e=again]'); for (const p of [A, B]) await p.waitForFunction(() => { const s = Play._state(); return s.m && s.m.phase === 'open' && s.cur.round === 2; }); await A.tap('.big'); await B.waitForFunction(() => Play._state().m.phase === 'move' && !Play._state().busy);
+    await B.tap('[data-a=resign]'); await B.tap('dialog button:text-is("Cedez")'); await A.waitForSelector('#end.win'); ok((await st(B)).score.join() === '0,1' && (await st(A)).score.join() === '1,0', 'cedarea online');
+    await A.evaluate(() => { location.hash = '#/invata'; }); await B.waitForSelector('text=Deconectat'); await A.evaluate(() => { location.hash = '#/joaca'; }); await A.waitForSelector('[data-e=next]'); await A.tap('[data-e=next]'); await B.waitForFunction(() => Play._state().m.phase === 'open');
+    for (const p of [A, B, C]) await done(p);
   },
   async offline(b) {
     const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto(URL0); await p.waitForFunction(() => navigator.serviceWorker.ready.then(r => r.active.state === 'activated')); await p.waitForTimeout(300); await c.setOffline(true); await p.reload(); await p.click('text=Începe'); await p.click('.big'); await p.waitForTimeout(1500); ok(await p.locator('.die').count() > 0, 'nu merge fără internet'); await done(p);

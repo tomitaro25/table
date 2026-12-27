@@ -12,7 +12,7 @@ Joci table contra calculatorului sau în doi, pe același telefon, apoi vezi und
 - **Învață**: 16 lecții jucate pe tablă și cele 15 aruncări de început, cu repetare la intervale.
 - **Progres**: scorul cu fiecare adversar, meciurile salvate, copie de siguranță într-un fișier.
 
-Totul rămâne pe dispozitiv. Nu există cont, server sau urmărire.
+Progresul rămâne pe dispozitiv. Nu există cont sau urmărire. Doar partidele online trec printr-un server, care ține numele scris de jucători și mutările și le șterge după 30 de zile fără activitate.
 
 ## Cum e făcut
 
@@ -26,10 +26,16 @@ HTML, CSS și JavaScript simplu, fără pas de construire.
 | `js/explain.js` | de ce o mutare e mai bună decât alta, în cuvinte |
 | `js/board.js` | tabla: desen, atingeri, tragere, tastatură |
 | `js/play.js`, `review.js`, `learn.js`, `progress.js`, `app.js` | ecranele |
+| `js/online.js` | legătura cu serverul jocului online |
+| `server/worker.js`, `wrangler.toml` | serverul: camere, zaruri, verificarea mutărilor (Cloudflare Workers) |
 | `js/store.js` | ce se salvează (`localStorage`, prefix `table_`), verificat la fiecare citire |
 | `sw.js` | funcționarea fără internet |
 
-`rules.js` și `match.js` nu știu nimic despre ecran. Orice meci se reface din lista lui de evenimente, așa că jocul online ar însemna trimiterea acelorași evenimente între două telefoane.
+`rules.js` și `match.js` nu știu nimic despre ecran. Orice meci se reface din lista lui de evenimente. Jocul online trimite aceleași evenimente între două telefoane, iar serverul aruncă zarurile și verifică fiecare mutare cu aceleași reguli.
+
+### Online
+
+Serverul se publică separat de pagină: în Cloudflare, Workers & Pages → Create → Import a repository, cu comanda `npx wrangler deploy`. Adresa lui se scrie în `ONLINE_URL` din `js/online.js`; cât timp e goală, varianta online nu apare în aplicație.
 
 ### Calculatorul
 
@@ -65,7 +71,7 @@ python3 -m http.server 8300
 node tools/e2e.js
 ```
 
-Primul verifică regulile, meciurile, lecțiile și deschiderile. Ultimul cere Playwright și serverul pornit; joacă meciuri întregi prin atingeri și verifică așezarea pe cinci mărimi de ecran, în ambele teme.
+Primul verifică regulile, meciurile, lecțiile și deschiderile. Ultimul cere Playwright și serverul pornit (pentru grupul `online` și `npx wrangler dev --port 8787`); joacă meciuri întregi prin atingeri și verifică așezarea pe cinci mărimi de ecran, în ambele teme.
 
 ## Publicare
 
