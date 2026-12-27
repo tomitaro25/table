@@ -99,7 +99,7 @@ a { color: var(--pri); }
 }
 .rim { fill: var(--rim); } .f { fill: var(--field); } .mid { fill: var(--barc); } .tray { fill: #00000038; } .p0 { fill: var(--pa); } .p1 { fill: var(--pb); } .vein { fill: none; stroke: var(--vein); stroke-width: 3; } .hinge { stroke: #0000004d; stroke-width: 3; }
 .bd text { font: 700 36px Gabarito, system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; } .l-field text { fill: var(--rimt); font-weight: 500; } [data-nums="0"] .l-field text { display: none; }
-.man { transition: transform .32s cubic-bezier(.3, .8, .35, 1); will-change: transform; } .still .man, .man.drag { transition: none; } .man.drag { filter: drop-shadow(0 14px 10px #0007); }
+.man, .shd { transition: transform .32s cubic-bezier(.3, .8, .35, 1); will-change: transform; } .still .man, .still .shd, .man.drag { transition: none; } .man.drag { filter: drop-shadow(0 14px 10px #0007); }
 .man .in > circle:first-child { stroke-width: 4; } .man.c0 circle { fill: var(--c0); stroke: var(--c0r); } .man.c1 circle { fill: var(--c1); stroke: var(--c1r); }
 .man .g { fill: none !important; stroke-width: 4; } .man.c0 .g { stroke: var(--c0g); } .man.c1 .g { stroke: var(--c1g); }
 .man text { font-size: 44px; font-weight: 800; paint-order: stroke; stroke-width: 14px; stroke-linejoin: round; } .man.c0 text { fill: #2a1d06; stroke: var(--c0); } .man.c1 text { fill: #fff; stroke: var(--c1); }

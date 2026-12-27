@@ -14,7 +14,7 @@
   const rad = (id, a, b, c) => `<radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
   const DEFS = rad('x-m0', '#fffdf6', '#f4e8cc', '#cfb483') + rad('x-m1', '#d9455f', '#a8213d', '#6d0f25') + lin('x-r0', '#c9ae7c', '#fff9ea') + lin('x-r1', '#6a0e22', '#dd5a72') + lin('x-d0', '#ffffff', '#eadcbd') + lin('x-d1', '#cf3a55', '#8b1730') + lin('x-rim', '#8a5230', '#4a2612') + lin('x-bar', '#6f3f22', '#8a5230') + lin('x-f', '#2b7560', '#174a3b')
     + `<radialGradient id="x-sh"><stop offset=".72" stop-opacity=".5"/><stop offset="1" stop-opacity="0"/></radialGradient>` + lin('x-in', '#000000', '#000000', 1).replace('<stop stop', '<stop stop-opacity=".42" stop').replace('offset="1"', 'offset="1" stop-opacity="0"')
-    + '<style>[data-board=relief] { .x3 { display: inline; } .rim { fill: url(#x-rim); } .f { fill: url(#x-f); } .mid { fill: url(#x-bar); } .man .in > circle:first-child { stroke: none; } .man.c0 .in > circle:first-child { fill: url(#x-m0); } .man.c1 .in > circle:first-child { fill: url(#x-m1); } .man.c0 .g { stroke: url(#x-r0); } .man.c1 .g { stroke: url(#x-r1); } .man .g { stroke-width: 5; } .man.c0 .sd { fill: #a98a55; } .man.c1 .sd { fill: #4d0918; } .man.off .x3 { display: none; } .man.c0 .slab { fill: url(#x-d0); } .man.c1 .slab { fill: url(#x-d1); } .die .df { stroke: none; } .die.c0 .df { fill: url(#x-d0); } .die.c1 .df { fill: url(#x-d1); } .die.c0 .ds { fill: #b39a68; stroke: none; } .die.c1 .ds { fill: #4d0918; stroke: none; } .l-cube .df { fill: url(#x-d0); stroke: none; } .l-cube .ds { fill: #b39a68; stroke: none; } }</style>';
+    + '<style>[data-board=relief] { .x3 { display: inline; } .rim { fill: url(#x-rim); } .f { fill: url(#x-f); } .mid { fill: url(#x-bar); } .man .in > circle:first-child { stroke: none; } .man.c0 .in > circle:first-child { fill: url(#x-m0); } .man.c1 .in > circle:first-child { fill: url(#x-m1); } .man.c0 .g { stroke: url(#x-r0); } .man.c1 .g { stroke: url(#x-r1); } .man .g { stroke-width: 5; } .man.c0 .sd { fill: #a98a55; } .man.c1 .sd { fill: #4d0918; } .man.off .x3, .shd.off { display: none; } .man .in, .man .sd { transform: scale(.93); } .man.c0 .slab { fill: url(#x-d0); } .man.c1 .slab { fill: url(#x-d1); } .die .df { stroke: none; } .die.c0 .df { fill: url(#x-d0); } .die.c1 .df { fill: url(#x-d1); } .die.c0 .ds { fill: #b39a68; stroke: none; } .die.c1 .ds { fill: #4d0918; stroke: none; } .l-cube .df { fill: url(#x-d0); stroke: none; } .l-cube .ds { fill: #b39a68; stroke: none; } }</style>';
   const dieSvg = (g, v) => { g.innerHTML = `<rect class="x3 ds" x="-36" y="-25" width="72" height="72" rx="16"/><rect class="df" x="-36" y="-36" width="72" height="72" rx="16"/>` + PIP[v].map(([x, y]) => `<circle cx="${x * 19}" cy="${y * 19}" r="7.500"/>`).join('') + '<path class="x3 gl" d="M-29 -14Q-29 -29 -14 -29H12"/>'; };
 
   class Board {
@@ -23,8 +23,8 @@
       this.o = o || {}; this.host = host; host.classList.add('bd'); host.innerHTML = '';
       this.svg = el('svg', { 'aria-hidden': 'true' }); this.svg.innerHTML = `<defs>${DEFS}</defs>`; host.append(this.svg); this.hot = document.createElement('div'); this.hot.className = 'spots'; host.append(this.hot);
       this.men = []; this.pos = null; this.sel = null; this.opts = []; this.moves = null; this.H = 0; this.arr = []; this.cubeS = null; this.diceS = null;
-      this.L = {}; for (const k of ['field', 'marks', 'men', 'arrows', 'dice', 'cube']) this.L[k] = el('g', { class: 'l-' + k }, this.svg);
-      for (let s = 0; s < 2; s++) for (let i = 0; i < 15; i++) { const g = el('g', { class: 'man c' + s }, this.L.men); g.innerHTML = '<ellipse class="x3" cx="7" cy="14" rx="56" ry="54" fill="url(#x-sh)"/><ellipse class="x3 sd" cy="7" rx="46" ry="46"/><g class="in"><circle r="46"/><circle class="g" r="32"/><circle class="g" r="16"/><path class="x3 gl" d="M-37 -13A39 39 0 0 1 -6 -39"/></g><rect class="slab" x="-38" y="-9" width="76" height="18" rx="5"/><text dy="1"></text>'; this.men.push({ g, s, loc: null, k: 0 }); }
+      this.L = {}; for (const k of ['field', 'shade', 'marks', 'men', 'arrows', 'dice', 'cube']) this.L[k] = el('g', { class: 'l-' + k }, this.svg);
+      for (let s = 0; s < 2; s++) for (let i = 0; i < 15; i++) { const g = el('g', { class: 'man c' + s }, this.L.men); g.innerHTML = '<ellipse class="x3 sd" cy="7" rx="46" ry="46"/><g class="in"><circle r="46"/><circle class="g" r="32"/><circle class="g" r="16"/><path class="x3 gl" d="M-37 -13A39 39 0 0 1 -6 -39"/></g><rect class="slab" x="-38" y="-9" width="76" height="18" rx="5"/><text dy="1"></text>'; const sh = el('ellipse', { class: 'x3 shd', cx: 7, cy: 13, rx: 52, ry: 50, fill: 'url(#x-sh)' }, this.L.shade); this.men.push({ g, sh, s, loc: null, k: 0 }); } // umbrele stau sub toate piesele
       this.buttons(); this.hot.addEventListener('pointerdown', e => this.down(e)); this.hot.addEventListener('click', e => this.click(e)); this.hot.addEventListener('keydown', e => this.key(e));
       this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(host); this.layout();
     }
@@ -64,9 +64,9 @@
       free.forEach(m => this.L.men.append(m.g)); this.place(anim !== false); this.label();
     }
     place(anim) {
-      if (!this.pos || !this.H) return; this.L.men.classList.toggle('still', !anim); const cnt = {};
+      if (!this.pos || !this.H) return; for (const l of [this.L.men, this.L.shade]) l.classList.toggle('still', !anim); const cnt = {};
       for (const m of this.men) cnt[m.s + ':' + m.loc] = (cnt[m.s + ':' + m.loc] || 0) + 1;
-      for (const m of this.men) { if (m.loc === null) continue; const n = cnt[m.s + ':' + m.loc], [x, y] = this.spot(m.s, m.loc, m.k, n); if (!m.drag) m.g.style.transform = `translate(${x}px,${y}px)`; m.g.classList.toggle('off', m.loc < 0); m.g.lastChild.textContent = n > 5 && m.k === n - 1 && m.loc >= 0 ? n : ''; }
+      for (const m of this.men) { if (m.loc === null) continue; const n = cnt[m.s + ':' + m.loc], [x, y] = this.spot(m.s, m.loc, m.k, n); if (!m.drag) m.sh.style.transform = m.g.style.transform = `translate(${x}px,${y}px)`; m.sh.classList.toggle('off', m.loc < 0); m.g.classList.toggle('off', m.loc < 0); m.g.lastChild.textContent = n > 5 && m.k === n - 1 && m.loc >= 0 ? n : ''; }
     }
     top(s, loc) { return this.men.filter(m => m.s === s && m.loc === loc).sort((a, b) => b.k - a.k)[0]; }
 
@@ -127,7 +127,7 @@
       this.moved = false; const b = e.target.closest('button'); if (!b || !this.moves || e.button || !e.isPrimary) return; const from = this.toLoc(+b.dataset.l); if (!this.moves.has(from)) return;
       const man = this.top(this.side, from), r = this.host.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, touch = e.pointerType !== 'mouse'; let go = false;
       const mv = ev => {
-        if (!go && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 7) return; if (!go) { go = true; man.drag = true; this.moved = true; this.pick(from); this.L.men.append(man.g); man.g.classList.add('drag'); }
+        if (!go && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 7) return; if (!go) { go = true; man.drag = true; this.moved = true; this.pick(from); this.L.men.append(man.g); man.g.classList.add('drag'); man.sh.classList.add('off'); }
         man.g.style.transform = `translate(${(ev.clientX - r.left) / r.width * W}px,${(ev.clientY - r.top) / r.height * this.H - (touch ? 70 : 0)}px)`;
       };
       const up = ev => {
