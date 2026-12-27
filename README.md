@@ -8,8 +8,8 @@ Joci table contra calculatorului sau în doi, pe același telefon, apoi vezi und
 
 - **Joacă**: cinci adversari, de la Nepotul la Campioana, sau doi oameni pe același ecran. O partidă ori meci până la 3, 5 sau 7. Linia face 1 punct, marțul 2. Cubul de dublare e opțional.
 - **Zaruri cinstite**: vin din `crypto.getRandomValues` și se salvează imediat ce cad, deci reîncărcarea paginii nu le schimbă. În Progres vezi media și dublele, ale tale și ale calculatorului.
-- **După meci**: fiecare mutare e verificată; vezi greșelile, mutarea mai bună și cine a avut noroc.
-- **Învață**: 11 lecții jucate pe tablă și cele 15 aruncări de început, cu repetare la intervale.
+- **După meci**: fiecare mutare e verificată; vezi greșelile, mutarea mai bună, de ce era mai bună și cine a avut noroc.
+- **Învață**: 16 lecții jucate pe tablă și cele 15 aruncări de început, cu repetare la intervale.
 - **Progres**: scorul cu fiecare adversar, meciurile salvate, copie de siguranță într-un fișier.
 
 Totul rămâne pe dispozitiv. Nu există cont, server sau urmărire.
@@ -23,6 +23,7 @@ HTML, CSS și JavaScript simplu, fără pas de construire.
 | `js/rules.js` | regulile: pozițiile și mutările legale |
 | `js/match.js` | meciul, ca șir de evenimente scurte (`o31`, `m7.3,5.1`, `r64`, `d`, `t`…) |
 | `js/engine.js`, `js/net.js` | calculatorul: o rețea neuronală mică și ponderile ei |
+| `js/explain.js` | de ce o mutare e mai bună decât alta, în cuvinte |
 | `js/board.js` | tabla: desen, atingeri, tragere, tastatură |
 | `js/play.js`, `review.js`, `learn.js`, `progress.js`, `app.js` | ecranele |
 | `js/store.js` | ce se salvează (`localStorage`, prefix `table_`), verificat la fiecare citire |
@@ -48,7 +49,7 @@ python3 tools/exporta.py ponderi.bin
 
 Fiecare adversar ordonează mutările cu răspunsul celuilalt inclus. Cei trei mai slabi aleg uneori alta, dar numai dintre cele apropiate de cea mai bună (`soft` și `cap` în `js/engine.js`), iar în cursă nu greșesc intenționat. Campioana verifică primele variante cu încă un pas înainte.
 
-Pierderea medie pe mutare, în miimi de punct, pe 1.600 de poziții judecate cu GNU Backgammon: Nepotul 22, Vecina 12, Nea Gicu 7, Bunicul 5, Campioana 4.
+Pierderea medie pe mutare, în miimi de punct, pe 1.600 de poziții judecate cu GNU Backgammon: Nepotul 22, Vecina 12, Nea Vasile 7, Bunicul 5, Campioana 4.
 
 ## Teste
 

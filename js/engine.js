@@ -89,7 +89,7 @@
   const LEVELS = [null,
     { name: 'Nepotul', desc: 'Știe regulile și mută cu cap, dar încă nu vede mereu ce e mai bine.', soft: .07, cap: .16 },
     { name: 'Vecina', desc: 'Joacă din instinct și îi place să lovească.', soft: .035, cap: .1, hit: .03 },
-    { name: 'Nea Gicu', desc: 'Client vechi al parcului. Greșește rar și puțin.', soft: .015, cap: .05 },
+    { name: 'Nea Vasile', desc: 'Client vechi al parcului. Greșește rar și puțin.', soft: .015, cap: .05 },
     { name: 'Bunicul', desc: 'Știe deschiderile pe de rost, se gândește la răspunsul tău și nu iartă.', soft: 0 },
     { name: 'Campioana', desc: 'Vede două mutări înainte, la toate cele 36 de aruncări.', soft: 0, far: 4 }];
 

@@ -11,14 +11,16 @@ const G = {
       const p = await open(b, { width: 390, height: 844 }, o.level === 5); await p.evaluate(o => { Store.set({ fast: true }); const w = setTimeout; window.setTimeout = (f, t, ...a) => w(f, (t || 0) / 15, ...a); Store.current = { id: 't1', log: [], date: 1, hints: 0, ...o }; Play.reset(); route(); }, o);
       let i = 0, prev = '', same = 0;
       for (; i < 6000; i++) {
-        const s = await p.evaluate(() => { const { m, turn } = Play._state(); if (!m || m.phase === 'over') return null; const q = x => !!document.querySelector(x); return { k: m.log.length + ':' + (turn ? turn.steps.length : 0), next: q('#end:not([hidden]) [data-e=next]'), take: q('[data-a=take]'), dbl: q('[data-a=double]'), big: q('.big:not(:disabled)'), mv: q('.bd.live') ? [...moveOptions(turn.pos, m.turn, turn.left)].map(([f, l]) => [m.turn && f < 24 ? 23 - f : f, l.map(x => (x.to < 0 ? -1 : m.turn ? 23 - x.to : x.to))]) : null }; });
+        const s = await p.evaluate(() => { const { m, turn } = Play._state(); if (!m || m.phase === 'over') return null; const q = x => !!document.querySelector(x); return { k: m.log.length + ':' + (turn ? turn.steps.length : 0), next: q('#end:not([hidden]) [data-e=next]'), take: q('[data-a=take]'), dbl: q('[data-a=double]'), big: q('.big:not(:disabled)'), best: window.finishFast && turn && !turn.steps.length && !turn.stuck && q('.bd.live') ? Engine.best(m, 0)[0].steps.map(x => m.turn && x.from < 24 ? 23 - x.from : x.from) : null, mv: q('.bd.live') ? [...moveOptions(turn.pos, m.turn, turn.left)].map(([f, l]) => [m.turn && f < 24 ? 23 - f : f, l.map(x => (x.to < 0 ? -1 : m.turn ? 23 - x.to : x.to))]) : null }; });
+        if (i === 1500) await p.evaluate(() => { window.finishFast = true; }); // la întâmplare, un meci poate să nu se mai termine: de aici se mută bine
         if (!s) break; same = s.k === prev ? same + 1 : 0; prev = s.k; if (same > 500) { ok(false, 'blocat ' + JSON.stringify(s)); break; }
         const tap = x => p.locator(`[data-l="${x}"]`).tap({ position: { x: 8, y: 14 } });
-        if (s.next) await p.tap('[data-e=next]'); else if (s.take) await p.tap(Math.random() < .7 ? '[data-a=take]' : '[data-a=pass]');
+        if (s.next) await p.tap('[data-e=next]'); else if (s.take) await p.tap(i > 1500 || Math.random() < .7 ? '[data-a=take]' : '[data-a=pass]');
+        else if (s.best) await p.evaluate(() => { const { m, turn } = Play._state(); for (const x of Engine.best(m, 0)[0].steps) turn.step(x.from, x.die); Play.redraw(); });
         else if (s.mv) { const [f, l] = s.mv[Math.floor(Math.random() * s.mv.length)]; await tap(f); if (l.length > 1) await tap(l[Math.floor(Math.random() * l.length)]); }
         else if (s.dbl && Math.random() < .15) await p.tap('[data-a=double]'); else if (s.big) await p.tap('.big'); else await p.waitForTimeout(5);
       }
-      await p.waitForSelector('#end:not([hidden])'); ok(await p.evaluate(() => Store.games.length === 1 && !Store.current && (() => { const g = Store.games[0]; return new Match(g, g.log).phase === 'over'; })()), 'meciul nu e salvat');
+      ok(i < 6000, 'meciul nu se termină în 6000 de pași'); await p.waitForSelector('#end:not([hidden])'); ok(await p.evaluate(() => Store.games.length === 1 && !Store.current && (() => { const g = Store.games[0]; return new Match(g, g.log).phase === 'over'; })()), 'meciul nu e salvat');
       await p.tap('text=Vezi greșelile'); await p.waitForSelector('.luck', { timeout: 60000 }); ok(await p.evaluate(() => Store.games[0].an.length === Store.games[0].log.length), 'analiza nesalvată'); await p.reload(); await p.waitForSelector('.luck'); await done(p);
     }));
   },

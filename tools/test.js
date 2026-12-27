@@ -1,8 +1,8 @@
 /** Verificări fără browser: regulile, meciul, motorul și lecțiile. Rulare: node tools/test.js */
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path'), W = { Math, console, atob }; W.window = W; vm.createContext(W);
-for (const f of ['rules', 'match', 'net', 'engine', 'data-lessons']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), W);
-const { Rules: R, Match, Turn, Engine, LESSONS, OPENINGS } = W; let bad = 0, n = 0;
+for (const f of ['rules', 'match', 'net', 'engine', 'data-lessons', 'explain']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), W);
+const { Rules: R, Match, Turn, Engine, LESSONS, OPENINGS, Explain } = W; let bad = 0, n = 0;
 const ok = (c, t) => { n++; if (!c) { bad++; console.log('✗ ' + t); } }, d6 = () => 1 + Math.floor(Math.random() * 6), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const side = t => { const b = new Array(25).fill(0); for (const x of t.split(' ').filter(Boolean)) { const [p, k] = x.split(':').map(Number); b[p - 1] = k; } return b; };
 const throws = f => { try { f(); return false; } catch { return true; } };
@@ -51,4 +51,8 @@ for (let g = 0; g < 10; g++) {
 // 6. Zarurile din joc: cele 36 de perechi au șanse egale, iar o aruncare nu depinde de cea dinainte (hi pătrat, 35 de grade; 90 = o alarmă falsă la peste 100.000 de rulări)
 { const src = /function die\(\) \{.*\}/.exec(fs.readFileSync(path.join(__dirname, '../js/play.js'), 'utf8'))[0], die = new Function('crypto', src + '; return die;')(require('crypto').webcrypto), N = 360000, l = Array.from({ length: N + 3 }, die);
   const chi = lag => { const c = new Array(36).fill(0); for (let i = 0; i < N; i++) c[(l[i] - 1) * 6 + l[i + lag] - 1]++; return c.reduce((t, x) => t + (x - N / 36) ** 2 / (N / 36), 0); }; ok(l.every(x => x >= 1 && x <= 6), 'zar în afara 1–6'); for (const k of [1, 2, 3]) { const x = chi(k); ok(x < 90, `zaruri neuniforme (pas ${k}): ${x.toFixed(1)}`); console.log(`zaruri, hi pătrat la pasul ${k}: ${x.toFixed(1)} (așteptat în jur de 35)`); } }
+// 7. Explicațiile: fiecare greșeală primește un motiv, fraze întregi, iar lecția trimisă există; ce spun lecțiile despre lovituri se verifică
+{ for (const [k, [t, id]] of Object.entries(Explain.RULE)) ok(t && ids.has(id), `regula ${k}: lecția ${id} lipsește`); for (const l of LESSONS.flatMap(c => c.lessons)) l.steps.forEach((x, i) => ok(x.more, `${l.id}/${i + 1}: fără explicație pe larg`)); for (const o of OPENINGS) ok(o.more, 'deschidere fără explicație ' + o.r);
+  for (let g = 0; g < 8; g++) { const m = new Match({ len: 1 }); m.apply('o31'); while (m.phase !== 'over') { if (m.phase === 'roll') { m.apply('r' + d6() + d6()); continue; } const l = Engine.rank(m.pos, m.turn, ...m.dice, [1, 1]), a = l[Math.floor(Math.random() * Math.min(9, l.length))];
+    if (a !== l[0]) { const x = Explain.compare(m.pos, m.turn, a.steps, l[0].steps), t = x.why.concat(x.nums, x.but || [], Explain.merits(m.pos, m.turn, a.steps)); ok(x.why.length && t.every(s => /^[A-ZȘÎ].*\.$/.test(s) && !/undefined|NaN|null/.test(s)), 'explicație stricată: ' + t.join(' | ')); } m.apply(Match.moveEvent(a.steps)); } } }
 console.log(`${n} verificări, ${bad} greșeli`); process.exit(bad ? 1 : 0);

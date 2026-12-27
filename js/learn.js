@@ -23,13 +23,15 @@
     f.pips = (n, i, res) => { $('.pips', el).innerHTML = Array.from({ length: n }, (_, k) => `<i class="${res && res[k] !== undefined ? (res[k] ? 'd' : 'x') : k < i ? 'd' : k === i ? 'c' : ''}"></i>`).join(''); };
     const nb = t => t.replace(/\d-\d/g, x => `<span class="nb">${x}</span>`);
     f.text = (t, h) => { tx.innerHTML = `<p class="say" id="m" tabindex="-1">${nb(t)}</p>${h || ''}`; say(t); };
-    f.msg = (t, c) => { const m = $('#m', tx); m.innerHTML = nb(t); m.className = 'say ' + (c || ''); say(t); };
+    f.msg = (t, c) => { const m = $('#m', tx); m.innerHTML = nb(t); m.className = 'say ' + (c || ''); const w = $('#why', tx); if (w) w.remove(); say(t); };
+    /** Explicația mai lungă, sub text. */
+    f.why = h => { $('#m', tx).insertAdjacentHTML('afterend', `<div id="why" class="stack more-t">${nb(h)}</div>`); };
     f.draw = () => { const t = f.turn; f.board.set(t.pos); f.board.dice({ side: 0, v: f.shown, used: t.used(f.shown) }); f.board.allow(0, t.done ? null : moveOptions(t.pos, 0, t.left)); const g = $('[data-ok]', tx), u = $('[data-u]', tx); if (g) g.disabled = !t.done; if (u) u.disabled = !t.steps.length; };
     /** Cere o mutare; good(cheia poziției) → bun?; then(bun, prima încercare) */
     f.play = (p, dice, good, sol, then) => {
       f.shown = dice; f.turn = new Turn(p, 0, ...dice); let first = true; const kb = document.createElement('div'); kb.className = 'row-b'; kb.innerHTML = `<button class="btn" data-u>${icon('undo')}Retrage</button><button class="btn" data-h>${icon('bulb')}Arată</button><button class="btn pri" data-ok>Gata</button>`; tx.append(kb);
       $('[data-u]', kb).onclick = () => { f.turn.undo(); f.draw(); }; $('[data-h]', kb).onclick = () => { first = false; f.turn.reset(); f.draw(); f.board.arrows(sol().map(x => [0, x.from, x.to])); };
-      $('[data-ok]', kb).onclick = () => { if (good(R.key(f.turn.pos))) { f.board.allow(0, null); kb.remove(); sfx('good'); then(true, first); } else { const nope = first; first = false; sfx('bad'); f.turn.reset(); f.draw(); f.msg('Se poate, dar nu asta căutăm. Mai încearcă.', 'no'); if (nope) then(false, true); } }; f.draw();
+      $('[data-ok]', kb).onclick = () => { if (good(R.key(f.turn.pos))) { f.board.allow(0, null); kb.remove(); sfx('good'); then(true, first); } else { const nope = first, x = Explain.compare(p, 0, f.turn.steps, sol()); first = false; sfx('bad'); f.turn.reset(); f.draw(); f.msg('Se poate, dar nu asta căutăm. Mai încearcă.', 'no'); f.why(`<ul class="why">${x.why.slice(0, 2).map(t => `<li>${t}</li>`).join('')}</ul>`); if (nope) then(false, true); } }; f.draw();
     };
     f.stop = () => { f.dead = true; f.board.destroy(); }; return f;
   }
@@ -37,17 +39,17 @@
   function lesson(el, lid) {
     const l = FLAT.find(x => x.id === lid); if (!l) { location.replace('#/invata'); return; } const f = frame(el, l.title), nx = FLAT[FLAT.indexOf(l) + 1]; let s = -1;
     const go = b => { const n = $(b, f.tx); if (n) n.focus({ preventScroll: true }); };
-    const cont = t => { f.msg(t, 'ok'); const b = document.createElement('button'); b.className = 'btn pri wide'; b.dataset.n = ''; b.textContent = 'Mai departe'; b.onclick = next; f.tx.append(b); b.focus({ preventScroll: true }); };
+    const cont = (t, more) => { f.msg(t, 'ok'); if (more) f.why(`<p>${more}</p>`); const b = document.createElement('button'); b.className = 'btn pri wide'; b.dataset.n = ''; b.textContent = 'Mai departe'; b.onclick = next; f.tx.append(b); b.focus({ preventScroll: true }); };
     function next() {
       s++; f.pips(l.steps.length, s); f.board.arrows([]); f.board.allow(0, null);
       if (s >= l.steps.length) { Store.lessonDone(l.id); sfx('end'); f.text('Lecția e gata.', `${nx ? `<a class="btn pri wide" data-n href="#/lectie/${nx.id}">Urmează: ${nx.title}</a>` : '<a class="btn pri wide" data-n href="#/deschideri">Urmează: prima mutare</a>'}<div class="row-b"><button class="btn" data-r>${icon('redo')}Încă o dată</button><a class="btn" href="#/joaca">Joacă</a></div>`); $('[data-r]', f.tx).onclick = () => { s = -1; next(); }; go('[data-n]'); return; }
       const x = l.steps[s], p = pos(x); f.board.set(p, s > 0); f.board.dice(null);
-      if (x.dice) { f.text(x.t); const ok = x.want && x.want.map(w => after(p, w)); f.play(p, x.dice, k => !ok || ok.includes(k), () => (x.want ? steps(p, { d: x.dice, m: x.want[0] }) : R.plays(p, 0, ...x.dice)[0].steps), good => { if (good) cont(x.ok); }); return; }
+      if (x.dice) { f.text(x.t); const ok = x.want && x.want.map(w => after(p, w)); f.play(p, x.dice, k => !ok || ok.includes(k), () => (x.want ? steps(p, { d: x.dice, m: x.want[0] }) : R.plays(p, 0, ...x.dice)[0].steps), good => { if (good) cont(x.ok, x.more); }); return; }
       if (x.q) {
         f.text(x.t, `<div class="opts">${x.q.map((q, i) => `<button class="btn" data-q="${i}">${q}</button>`).join('')}</div>`);
-        $('.opts', f.tx).onclick = e => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; if (+b.dataset.q === x.right) { sfx('good'); $('.opts', f.tx).remove(); cont(x.ok); } else { sfx('bad'); b.disabled = true; f.msg('Nu asta. ' + x.t, 'no'); } }; return;
+        $('.opts', f.tx).onclick = e => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; if (+b.dataset.q === x.right) { sfx('good'); $('.opts', f.tx).remove(); cont(x.ok, x.more); } else { sfx('bad'); b.disabled = true; f.msg('Nu asta. ' + x.t, 'no'); if (x.no) f.why(`<p>${x.no}</p>`); } }; return;
       }
-      if (x.arrows) f.board.arrows(x.arrows); f.text(x.t, '<button class="btn pri wide" data-n>Mai departe</button>'); $('[data-n]', f.tx).onclick = next; if (s) go('[data-n]');
+      if (x.arrows) f.board.arrows(x.arrows); f.text(x.t, '<button class="btn pri wide" data-n>Mai departe</button>'); if (x.more) f.why(`<p>${x.more}</p>`); $('[data-n]', f.tx).onclick = next; if (s) go('[data-n]');
     }
     next(); return f.stop;
   }
@@ -59,7 +61,7 @@
       const o = list[n], p = R.start(), ok = o.ok.map(w => after(p, w)); f.pips(list.length, n, res); f.board.arrows([]); f.board.set(p); f.text(`Începi cu ${o.r[0]}-${o.r[1]}. Ce muți?`);
       f.play(p, o.r, k => ok.includes(k), () => steps(p, { d: o.r, m: o.ok[0] }), (good, first) => {
         if (first || res[n] === undefined) { if (res[n] === undefined) { res[n] = good && first; Store.grade(id(o), res[n]); f.pips(list.length, n, res); } } if (!good) return;
-        const others = o.ok.filter((_, i) => ok[i] !== R.key(f.turn.pos)).map(m => R.text(steps(p, { d: o.r, m }))); f.msg(o.why, 'ok');
+        const others = o.ok.filter((_, i) => ok[i] !== R.key(f.turn.pos)).map(m => R.text(steps(p, { d: o.r, m }))); f.msg(o.why, 'ok'); if (o.more) f.why(`<p>${o.more}</p>`);
         f.tx.insertAdjacentHTML('beforeend', `${others.length ? `<p class="dim">La fel de bune: ${others.join(' sau ')}.</p>` : ''}<button class="btn pri wide" data-n>${n + 1 < list.length ? 'Următoarea' : 'Vezi rezultatul'}</button>`); const b = $('[data-n]', f.tx); b.onclick = () => { if (++n < list.length) { ask1(); } else end(); }; b.focus({ preventScroll: true });
       });
     }

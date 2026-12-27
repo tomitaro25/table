@@ -9,16 +9,22 @@
   const R = Rules, U = 100, TRAY = 95, MID = 90, E = 44, W = 12 * U + MID + TRAY, NS = 'http://www.w3.org/2000/svg';
   const PIP = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
   const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
-  const dieSvg = (g, v) => { g.innerHTML = `<rect x="-36" y="-36" width="72" height="72" rx="16"/>` + PIP[v].map(([x, y]) => `<circle cx="${x * 19}" cy="${y * 19}" r="7.500"/>`).join(''); };
+  /** Tabla 3D: lumina vine din stânga sus. Stă în SVG, nu în app.css, fiindcă umplerile trimit la degradeurile de aici. Clasa x3 se vede doar la ea. */
+  const lin = (id, a, b, v) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const rad = (id, a, b, c) => `<radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+  const DEFS = rad('x-m0', '#fffdf6', '#f4e8cc', '#cfb483') + rad('x-m1', '#d9455f', '#a8213d', '#6d0f25') + lin('x-r0', '#c9ae7c', '#fff9ea') + lin('x-r1', '#6a0e22', '#dd5a72') + lin('x-d0', '#ffffff', '#eadcbd') + lin('x-d1', '#cf3a55', '#8b1730') + lin('x-rim', '#8a5230', '#4a2612') + lin('x-bar', '#6f3f22', '#8a5230') + lin('x-f', '#2b7560', '#174a3b')
+    + `<radialGradient id="x-sh"><stop offset=".72" stop-opacity=".5"/><stop offset="1" stop-opacity="0"/></radialGradient>` + lin('x-in', '#000000', '#000000', 1).replace('<stop stop', '<stop stop-opacity=".42" stop').replace('offset="1"', 'offset="1" stop-opacity="0"')
+    + '<style>[data-board=relief] { .x3 { display: inline; } .rim { fill: url(#x-rim); } .f { fill: url(#x-f); } .mid { fill: url(#x-bar); } .man .in > circle:first-child { stroke: none; } .man.c0 .in > circle:first-child { fill: url(#x-m0); } .man.c1 .in > circle:first-child { fill: url(#x-m1); } .man.c0 .g { stroke: url(#x-r0); } .man.c1 .g { stroke: url(#x-r1); } .man .g { stroke-width: 5; } .man.c0 .sd { fill: #a98a55; } .man.c1 .sd { fill: #4d0918; } .man.off .x3 { display: none; } .man.c0 .slab { fill: url(#x-d0); } .man.c1 .slab { fill: url(#x-d1); } .die .df { stroke: none; } .die.c0 .df { fill: url(#x-d0); } .die.c1 .df { fill: url(#x-d1); } .die.c0 .ds { fill: #b39a68; stroke: none; } .die.c1 .ds { fill: #4d0918; stroke: none; } .l-cube .df { fill: url(#x-d0); stroke: none; } .l-cube .ds { fill: #b39a68; stroke: none; } }</style>';
+  const dieSvg = (g, v) => { g.innerHTML = `<rect class="x3 ds" x="-36" y="-25" width="72" height="72" rx="16"/><rect class="df" x="-36" y="-36" width="72" height="72" rx="16"/>` + PIP[v].map(([x, y]) => `<circle cx="${x * 19}" cy="${y * 19}" r="7.500"/>`).join('') + '<path class="x3 gl" d="M-29 -14Q-29 -29 -14 -29H12"/>'; };
 
   class Board {
     /** o: { onMove(from, die[]), onRoll() } */
     constructor(host, o) {
       this.o = o || {}; this.host = host; host.classList.add('bd'); host.innerHTML = '';
-      this.svg = el('svg', { 'aria-hidden': 'true' }); host.append(this.svg); this.hot = document.createElement('div'); this.hot.className = 'spots'; host.append(this.hot);
+      this.svg = el('svg', { 'aria-hidden': 'true' }); this.svg.innerHTML = `<defs>${DEFS}</defs>`; host.append(this.svg); this.hot = document.createElement('div'); this.hot.className = 'spots'; host.append(this.hot);
       this.men = []; this.pos = null; this.sel = null; this.opts = []; this.moves = null; this.H = 0; this.arr = []; this.cubeS = null; this.diceS = null;
       this.L = {}; for (const k of ['field', 'marks', 'men', 'arrows', 'dice', 'cube']) this.L[k] = el('g', { class: 'l-' + k }, this.svg);
-      for (let s = 0; s < 2; s++) for (let i = 0; i < 15; i++) { const g = el('g', { class: 'man c' + s }, this.L.men); g.innerHTML = '<g class="in"><circle r="46"/><circle class="g" r="32"/><circle class="g" r="16"/></g><rect class="slab" x="-38" y="-9" width="76" height="18" rx="5"/><text dy="1"></text>'; this.men.push({ g, s, loc: null, k: 0 }); }
+      for (let s = 0; s < 2; s++) for (let i = 0; i < 15; i++) { const g = el('g', { class: 'man c' + s }, this.L.men); g.innerHTML = '<ellipse class="x3" cx="7" cy="14" rx="56" ry="54" fill="url(#x-sh)"/><ellipse class="x3 sd" cy="7" rx="46" ry="46"/><g class="in"><circle r="46"/><circle class="g" r="32"/><circle class="g" r="16"/><path class="x3 gl" d="M-37 -13A39 39 0 0 1 -6 -39"/></g><rect class="slab" x="-38" y="-9" width="76" height="18" rx="5"/><text dy="1"></text>'; this.men.push({ g, s, loc: null, k: 0 }); }
       this.buttons(); this.hot.addEventListener('pointerdown', e => this.down(e)); this.hot.addEventListener('click', e => this.click(e)); this.hot.addEventListener('keydown', e => this.key(e));
       this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(host); this.layout();
     }
@@ -38,8 +44,11 @@
       for (const b of this.hot.children) this.boxFor(b);
     }
     field() {
-      const H = this.H, tip = Math.min(H * .43, 500); let s = `<rect class="rim" width="${W}" height="${H}"/><rect class="f" y="${E}" width="${12 * U + MID}" height="${H - 2 * E}"/><rect class="bar" x="${6 * U}" width="${MID}" height="${H}"/><rect class="tray" x="${12 * U + MID + 8}" y="${E}" width="${TRAY - 16}" height="${H - 2 * E}" rx="10"/>`;
-      for (let i = 0; i < 24; i++) { const x = this.col(i), low = i < 12, y0 = low ? H - E : E, y1 = low ? H - tip : tip, q = low ? -1 : 1; s += `<path class="p${i % 2}" d="M${x - 46} ${y0}L${x} ${y1}L${x + 46} ${y0}z"/><path class="vein" d="M${x - 26} ${y0}L${x} ${y0 + q * tip * .56}L${x + 26} ${y0}"/><text x="${x}" y="${low ? H - E / 2 + 2 : E / 2 + 2}">${i + 1}</text>`; }
+      const H = this.H, tip = Math.min(H * .43, 500); let s = `<rect class="rim" width="${W}" height="${H}"/><rect class="f" y="${E}" width="${12 * U + MID}" height="${H - 2 * E}"/><rect class="mid" x="${6 * U}" width="${MID}" height="${H}"/><rect class="tray" x="${12 * U + MID + 8}" y="${E}" width="${TRAY - 16}" height="${H - 2 * E}" rx="10"/>`;
+      for (let i = 0; i < 24; i++) { const x = this.col(i), low = i < 12, y0 = low ? H - E : E, y1 = low ? H - tip : tip, q = low ? -1 : 1; s += `<path class="p${i % 2}" d="M${x - 46} ${y0}L${x} ${y1}L${x + 46} ${y0}z"/><path class="vein" d="M${x - 26} ${y0}L${x} ${y0 + q * tip * .56}L${x + 26} ${y0}"/><path class="x3" fill="#00000026" d="M${x + 46} ${y0}L${x} ${y1}L${x} ${y0}z"/><text x="${x}" y="${low ? H - E / 2 + 2 : E / 2 + 2}">${i + 1}</text>`; }
+      // Rama ridicată: umbră pe marginile postavului, muchie luminată pe lemn
+      for (const x of [0, 6 * U + MID]) s += `<g class="x3"><rect x="${x}" y="${E}" width="${6 * U}" height="26" fill="url(#x-in)"/><rect width="${H - 2 * E}" height="20" transform="translate(${x} ${H - E}) rotate(-90)" fill="url(#x-in)"/><path d="M${x} ${H - E + 1.5}H${x + 6 * U}V${E}" fill="none" stroke="#ffe2b04d" stroke-width="3"/></g>`;
+      s += `<path class="x3" d="M2 ${H}V2H${W}" fill="none" stroke="#ffe2b066" stroke-width="4"/><path class="x3" d="M${6 * U + 2} ${E}V${H - E}" stroke="#ffe2b04d" stroke-width="3"/>`;
       this.L.field.innerHTML = s + `<path class="hinge" d="M${6 * U + MID / 2} 0V${H}"/>`;
     }
     // ── Piese ──
@@ -148,7 +157,7 @@
       return new Promise(ok => { this.rolled = ok; this.rollT = setInterval(() => { const end = performance.now() - t0 > ms; l.forEach(([g, v]) => dieSvg(g, end ? v : 1 + Math.random() * 6 | 0)); if (end) this.stopRoll(); }, 65); });
     }
     /** c: { v, owner, offer } sau null */
-    cube(c) { this.cubeS = c; const H = this.H; if (!c) { this.L.cube.innerHTML = ''; return; } const y = c.owner < 0 ? H / 2 : c.owner ? 46 : H - 46; this.L.cube.innerHTML = `<g style="transform:translate(${6 * U + MID / 2}px,${y}px)"><rect x="-36" y="-36" width="72" height="72" rx="12"/><text dy="2">${c.v === 1 ? 64 : c.v}</text></g>`; }
+    cube(c) { this.cubeS = c; const H = this.H; if (!c) { this.L.cube.innerHTML = ''; return; } const y = c.owner < 0 ? H / 2 : c.owner ? 46 : H - 46; this.L.cube.innerHTML = `<g style="transform:translate(${6 * U + MID / 2}px,${y}px)"><rect class="x3 ds" x="-36" y="-27" width="72" height="72" rx="12"/><rect class="df" x="-36" y="-36" width="72" height="72" rx="12"/><text dy="2">${c.v === 1 ? 64 : c.v}</text></g>`; }
     /** l: [[side, from, to]…] */
     arrows(l) {
       this.arr = l || []; if (!this.H) return; const n = {};

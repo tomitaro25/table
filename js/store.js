@@ -23,7 +23,7 @@
   const int = (x, lo, hi, d) => (Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : d), BIG = 1e7;
   const ID = /^[\w-]{1,40}$/, DATE = /^\d{4}-\d\d-\d\d$/, EV = /^([ornqdtp]|m)[\d.,]{0,40}$/;
   const pick = (o, f) => { const r = {}; if (obj(o)) for (const k of Object.keys(o)) { const v = f(k, o[k]); if (v !== undefined) r[k] = v; } return r; };
-  const OPT = { theme: ['auto', 'light', 'dark'], board: ['albastru', 'lemn'], level: [1, 2, 3, 4, 5], len: [1, 3, 5, 7], mode: ['ai', '2'], cube: [true, false], sound: [true, false], nums: [true, false], fast: [true, false], auto: [true, false] };
+  const OPT = { theme: ['auto', 'light', 'dark'], board: ['albastru', 'lemn', 'relief'], level: [1, 2, 3, 4, 5], len: [1, 3, 5, 7], mode: ['ai', '2'], cube: [true, false], sound: [true, false], nums: [true, false], fast: [true, false], auto: [true, false] };
   const DEF = { theme: 'auto', board: 'albastru', level: 2, len: 3, mode: 'ai', cube: false, sound: true, nums: true, fast: false, auto: false };
   /** Un meci salvat, fără câmpuri necunoscute, sau null. */
   function cleanGame(g) {
