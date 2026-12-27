@@ -1,7 +1,7 @@
 /** Table — legătura cu serverul jocului online (server/worker.js). Cu URL gol, varianta online nu apare nicăieri. */
 (function () {
   'use strict';
-  const ONLINE_URL = ''; // adresa serverului, de exemplu https://table-online.NUME.workers.dev
+  const ONLINE_URL = 'https://table-online.tun-app.workers.dev'; // adresa serverului; apare și în Content-Security-Policy din index.html
   const URL0 = window.ONLINE_URL || ONLINE_URL, wsUrl = URL0.replace(/^http/, 'ws');
   const CODE = /^[A-HJ-NP-Z2-9]{8}$/, name = s => String(s || '').replace(/[^\p{L}\p{N} .\-]/gu, '').trim().slice(0, 16);
   let ws = null, want = null, tries = 0, timer = null, beat = null, heard = 0;

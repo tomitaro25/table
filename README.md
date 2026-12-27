@@ -35,7 +35,7 @@ HTML, CSS și JavaScript simplu, fără pas de construire.
 
 ### Online
 
-Serverul se publică separat de pagină: în Cloudflare, Workers & Pages → Create → Import a repository, cu comanda `npx wrangler deploy`. Adresa lui se scrie în `ONLINE_URL` din `js/online.js`; cât timp e goală, varianta online nu apare în aplicație.
+Serverul se publică separat de pagină: în Cloudflare, Workers & Pages → Create → Import a repository, cu comanda `npx wrangler deploy`. Adresa lui se scrie în `ONLINE_URL` din `js/online.js` și în Content-Security-Policy din `index.html`; cât timp e goală, varianta online nu apare în aplicație.
 
 ### Calculatorul
 
