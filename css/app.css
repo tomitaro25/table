@@ -2,8 +2,10 @@
 @font-face { font-family: Gabarito; src: url(../assets/gabarito-latin-ext.woff2) format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-15B, U+15E-161, U+164-165, U+16A-17E, U+218-21B, U+2DD, U+1E80-1E85, U+1E9E; }
 @font-face { font-family: Gabarito; src: url(../assets/gabarito-latin.woff2) format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
 
+/* „only”: unele browsere (Samsung Internet, Chrome) recolorează singure paginile pe întuneric. Punctele negre ajungeau albe pe zarul alb,
+   de aceea --mark e un roșu, nu un negru: rămâne vizibil și dacă browserul nu ține cont de „only”. */
 :root {
-  color-scheme: light;
+  color-scheme: only light; --mark: #a3203c;
   --bg: #e2ebed; --card: #fafcfc; --sunk: #d2dfe2; --line: #b6c8cd; --ink: #0e252c; --dim: #44606a;
   --pri: #0e4a5b; --pri-ink: #fff; --pri-soft: #c9e0e4; --hot: #a01f3a; --hot-soft: #f4d6db; --gold: #7d5300; --good: #0f5f50; --last: #e0a63e;
   --c0: #f8f1e1; --c0r: #c9b48a; --c0g: #dccaa3; --c1: #a3203c; --c1r: #5f0e20; --c1g: #c9566d; --c1t: #fff;
@@ -11,7 +13,7 @@
   --r: 14px; --sh: 0 1px 2px #0e252c14, 0 8px 24px -12px #0e252c33; --bar: 60px;
 }
 :root[data-theme=dark] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --bg: #0b1a20; --card: #142830; --sunk: #081318; --line: #2a434c; --ink: #e6eff1; --dim: #9fb7be;
   --pri: #e9b451; --pri-ink: #1d1300; --pri-soft: #1d4350; --hot: #ff93a5; --hot-soft: #4b1a26; --gold: #f0c66a; --good: #7fd4bf; --sh: 0 1px 2px #0006;
   --field: #134754; --rim: #07232c;
@@ -102,14 +104,14 @@ a { color: var(--pri); }
 .man, .shd { transition: transform .32s cubic-bezier(.3, .8, .35, 1); will-change: transform; } .still .man, .still .shd, .man.drag { transition: none; } .man.drag { filter: drop-shadow(0 14px 10px #0007); }
 .man .in > circle:first-child { stroke-width: 4; } .man.c0 circle { fill: var(--c0); stroke: var(--c0r); } .man.c1 circle { fill: var(--c1); stroke: var(--c1r); }
 .man .g { fill: none !important; stroke-width: 4; } .man.c0 .g { stroke: var(--c0g); } .man.c1 .g { stroke: var(--c1g); }
-.man text { font-size: 44px; font-weight: 800; paint-order: stroke; stroke-width: 14px; stroke-linejoin: round; } .man.c0 text { fill: #2a1d06; stroke: var(--c0); } .man.c1 text { fill: #fff; stroke: var(--c1); }
+.man text { font-size: 44px; font-weight: 800; paint-order: stroke; stroke-width: 14px; stroke-linejoin: round; } .man.c0 text { fill: var(--mark); stroke: var(--c0); } .man.c1 text { fill: #fff; stroke: var(--c1); }
 .slab { display: none; stroke-width: 2.500; } .man.c0 .slab { fill: var(--c0); stroke: var(--c0r); } .man.c1 .slab { fill: var(--c1); stroke: var(--c1r); } .man.off .in { display: none; } .man.off .slab { display: block; }
 .l-marks { pointer-events: none; } .can { fill: none; stroke: var(--can); stroke-width: 9; } .sel { fill: var(--can); stroke: var(--can); stroke-width: 20; } .bd circle.to { fill: #ffffff66; stroke: var(--can); stroke-width: 6; stroke-dasharray: 14 12; } .bd circle.to.hit { stroke: #ff5a4a; stroke-width: 9; r: 52px; } .bd rect.to { fill: #ffffff33; stroke: var(--can); stroke-width: 6; stroke-dasharray: 14 12; }
 
 .spots { position: absolute; inset: 0; } .spots button { position: absolute; border-radius: 6px; cursor: default; } .live .spots { touch-action: none; } .live .spots button, .tapme .spots button { cursor: pointer; } .spots button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: 0 0 0 3px var(--hot); z-index: 1; }
-.die rect { stroke-width: 3; } .die.c0 rect { fill: #fffaf0; stroke: #bfa877; } .die.c0 circle { fill: #1b1206; } .die.c1 rect { fill: var(--c1); stroke: var(--c1r); } .die.c1 circle { fill: #fff; } .die { filter: drop-shadow(0 6px 5px #0006); } .die.used { opacity: .34; filter: none; }
+.die rect { stroke-width: 3; } .die.c0 rect { fill: #fffaf0; stroke: #bfa877; } .die.c0 circle { fill: var(--mark); } .die.c1 rect { fill: var(--c1); stroke: var(--c1r); } .die.c1 circle { fill: #fff; } .die { filter: drop-shadow(0 6px 5px #0006); } .die.used { opacity: .34; filter: none; }
 .rolling .die { animation: shake .16s infinite alternate linear; } @keyframes shake { from { translate: -10px 8px; rotate: -14deg; } to { translate: 9px -10px; rotate: 16deg; } }
-.l-cube rect { fill: #fffaf0; stroke: #8d7440; stroke-width: 3; } .l-cube text { font-size: 42px; fill: #1b1206; font-weight: 800; }
+.l-cube rect { fill: #fffaf0; stroke: #8d7440; stroke-width: 3; } .l-cube text { font-size: 42px; fill: var(--mark); font-weight: 800; }
 .l-arrows { pointer-events: none; } .l-arrows polygon, .l-arrows circle { fill: #12a08a; stroke: #fff; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; } .l-arrows text { fill: #fff; font-size: 32px; font-weight: 800; }
 
 .less { --more: 170px; } .more { --more: 52px; } .ask { --more: 130px; }
